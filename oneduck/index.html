@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One Duck</title>
+<meta name="description" content="A wind-up duck is crossing rooms built by friends. Watch it arrive, then build the next one.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d3f9e">
+<meta property="og:type" content="website"><meta property="og:site_name" content="One Duck"><meta property="og:title" content="The duck is at your door"><meta property="og:description" content="A wind-up duck is crossing rooms built by friends. Watch it arrive, then build the next one.">
+<meta property="og:url" content="https://bchandlerrr.github.io/oneduck/"><meta property="og:image" content="https://bchandlerrr.github.io/oneduck/preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A yellow wind-up duck with toast on its head waiting in an empty room">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--ground:#1d3f9e;--ink:#1b1a2e;--cream:#fff4dc;--red:#d8352a;--dark:#a3211b;--yolk:#ffcf24}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ground);color:var(--cream);font:500 16px/1.35 Figtree,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);max-width:1240px;margin:auto}
+header{display:flex;align-items:center;gap:14px;padding:8px 16px}
+h1{font:400 25px/1 "Bowlby One",Impact,sans-serif;margin:0;flex:1;white-space:nowrap}
+#springbox em{font-style:normal}@media(max-width:480px){#springbox em{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}h1{font-size:23px}}
+#spring{width:92px;height:14px;border-radius:7px;background:#132c73;overflow:hidden}
+#spring i{display:block;height:100%;background:var(--yolk);border-radius:7px;transform-origin:left}
+#springbox{font-size:14px;display:flex;align-items:center;gap:8px}
+button{font:700 15px/1.1 Figtree,system-ui,sans-serif;color:var(--ink);border:0;border-radius:10px;min-height:44px;cursor:pointer;background:var(--cream);touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:3px solid var(--yolk);outline-offset:2px}
+#mute{background:#132c73;color:var(--cream);padding:0 12px;font-size:14px}
+#stage{position:relative;display:grid;place-items:center;overflow:hidden}
+canvas#c{display:block;touch-action:none;border-radius:6px}
+#box{background:var(--red);padding:10px 12px max(12px,env(safe-area-inset-bottom));display:grid;gap:8px}
+#msg{margin:0;min-height:22px;text-align:center;font-weight:700}
+#tray{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#tray button{position:relative;padding:4px 0 6px;font-size:13px;letter-spacing:-.02em;touch-action:none;cursor:grab}
+#tray img{display:block;margin:0 auto 1px;height:34px;max-width:100%;pointer-events:none}
+#tray b{position:absolute;top:3px;right:5px;font-size:13px;color:var(--dark)}
+#acts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#acts button{font-size:14px;background:var(--dark);color:var(--cream)}
+#acts .lit{background:var(--yolk);color:var(--ink)}
+#go{font:400 19px/1 "Bowlby One",Impact,sans-serif;background:var(--yolk);min-height:52px;box-shadow:inset 0 -5px 0 #dc9d00}
+.card{position:fixed;z-index:2;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(340px,calc(100% - 28px));background:var(--cream);color:var(--ink);border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:0 6px 0 #0d1f55}
+.card[hidden],.card [hidden]{display:none}
+.card h2{font:400 22px/1.1 "Bowlby One",Impact,sans-serif;margin:0;overflow-wrap:anywhere}
+.card p{margin:0}
+.card label{font-size:14px;font-weight:700;display:grid;gap:4px}
+.card input{font:500 16px Figtree,system-ui,sans-serif;height:44px;width:100%;border:2px solid var(--ink);border-radius:9px;padding:0 10px;background:#fff;color:var(--ink);user-select:text;-webkit-user-select:text}
+.card div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card button{background:#e9dcbb}.card .main{background:var(--yolk);font-size:17px;min-height:50px}
+@media(min-width:680px) and (min-aspect-ratio:1/1){
+ #app{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 290px;column-gap:20px;padding:10px 20px 20px}
+ header{grid-column:1/-1;padding:4px 0 10px}h1{font-size:34px}
+ #box{border-radius:16px;padding:18px;align-content:center;gap:14px}
+ .card{position:absolute}
+ #tray{grid-template-columns:repeat(3,minmax(0,1fr))}#tray img{height:42px}#acts{grid-template-columns:1fr 1fr}#shuffle{grid-column:1/-1}#msg{min-height:46px;font-size:17px;display:grid;place-items:center}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>One Duck</h1><span id="springbox"><em>Spring</em> <span id="spring"><i></i></span></span><button id="mute" aria-pressed="false">Sound on</button></header>
+ <div id="stage"><canvas id="c" tabindex="0" aria-label="The room. Tap a part to turn it, drag to move it. With a part selected, arrow keys move it, R turns it, Delete removes it."></canvas>
+  <section id="card" class="card" hidden aria-live="polite"><h2>The duck made it</h2><p id="stats"></p>
+   <label for="builder">Sign your room<input id="builder" maxlength="18" autocomplete="off" placeholder="Your name"></label>
+   <button id="pass" class="main">Pass the duck on</button>
+   <label id="sent" for="link" hidden><span id="sentmsg"></span><input id="link" readonly></label>
+   <div><button id="again">Watch again</button><button id="tinker">Use fewer parts</button></div></section>
+  <section id="intro" class="card" hidden aria-live="polite"><h2 id="who"></h2><p id="trip"></p>
+   <button id="watch" class="main">Watch it arrive</button><button id="skip">Go straight to my room</button></section>
+ </div>
+ <div id="box">
+  <p id="msg" role="status"></p>
+  <div id="tray"></div>
+  <div id="acts"><button id="turn">Turn</button><button id="remove">Remove</button><button id="undo">Undo</button><button id="clear">Clear</button><button id="shuffle">Shuffle</button></div>
+  <button id="go">Let the duck in</button>
+ </div>
+</div>
+<script src="physics.js?v=ac6e35ad"></script>
+<script src="relay.js?v=a676a052"></script>
+<script>
+{
+const { W, H, R, DT, SPRING, room, KINDS, FAN, create, fits, rad } = OneDuck;
+const $ = (i) => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
+const TAU = Math.PI * 2, NEXT = W + 40, INK = '#1b1a2e', RED = '#e23b2e', DRED = '#a8241c', CREAM = '#fff4dc', DCREAM = '#e3cfa3';
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('oneduck.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('oneduck.' + k, JSON.stringify(v)); } catch {} } };
+const START = [{ k: 'cushion', x: 217, y: 886, a: 0 }, { k: 'cat', x: 485, y: 475, a: 0 }, { k: 'boot', x: 96, y: 724, a: -45 }, { k: 'bowl', x: 189, y: 756, a: 0 }];
+
+let parts, sel = null, sim = null, mode = 'build', acc = 0, last = 0, trail = [], marks = [], cam = 0, outro = 0, past = [], drag = null, scale = 1, best = store.get('best'), quiet = !!store.get('quiet'), clock = 0;
+const vis = { rot: 0, face: 1, wide: 0, squint: 0, spin: 0, key: 0, shake: 0, stare: 0, dizzy: 0, soot: 0, hold: 0, fall: 0, tilt: 0, tiltTo: 0, shame: 0 };
+let cap = null, said = {}, muffled = false, hits = [];
+let bits = [];
+// The relay. chain: rooms the duck crossed before yours. show: which of them is being replayed. iris: the cartoon wipe between rooms.
+let chain = null, show = null, iris = null;
+const PAGE = 'https://bchandlerrr.github.io/oneduck/';
+const THEMES = [['#3f78e6', '#2a55c4'], ['#9458c9', '#6733a0'], ['#1f9c94', '#12716e']];
+const roomNo = () => (show ? chain.total - chain.rooms.length + show.i + 1 : chain ? chain.total + 1 : 1);
+const wornNow = () => (chain ? chain.worn[show ? show.i : chain.rooms.length] : {});
+const called = (n) => n || 'Somebody';
+const listed = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0]);
+const outfit = (d) => [d.toast && 'toast', d.bowl && 'a fishbowl', d.paw && 'a bandage', d.print && 'a boot print'].filter(Boolean);
+
+/* ---------- sound: small synthesised toy noises ---------- */
+let ac;
+function tone(type, f0, f1, dur, vol, at = 0, band) {
+  if (quiet || !ac) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), a = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  a.gain.setValueAtTime(0.0001, t); a.gain.exponentialRampToValueAtTime(vol, t + 0.012); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  let out = o; if (band) { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = band; b.Q.value = 3; o.connect(b); out = b; }
+  out.connect(a).connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+}
+let noiseBuf;
+function hiss(dur, vol, freq) {
+  if (quiet || !ac) return;
+  if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(), t = ac.currentTime;
+  s.buffer = noiseBuf; f.type = 'bandpass'; f.frequency.value = freq; a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(a).connect(ac.destination); s.start(t); s.stop(t + dur);
+}
+const quack = (at = 0, p = 1) => { if (muffled) { tone('sawtooth', 240 * p, 150 * p, 0.2, 0.5, at, 380); return; } tone('sawtooth', 330 * p, 210 * p, 0.17, 0.5, at, 1150 * p); tone('square', 165 * p, 105 * p, 0.15, 0.12, at, 900); };
+let foot = 0;
+const SOUND = {
+  step: () => { foot ^= 1; tone('triangle', foot ? 900 : 720, foot ? 1150 : 900, 0.045, 0.06); },
+  bonk: () => { tone('sine', 190, 70, 0.14, 0.4); quack(0.05, 1.15); },
+  land: (v) => { tone('sine', 130, 50, 0.13, Math.min(0.5, v / 1800)); hiss(0.05, 0.08, 2400); },
+  boing: (v) => { tone('sine', 150, 90 + v * 0.55, 0.3, 0.35); tone('triangle', 300, 160 + v, 0.26, 0.09); },
+  toast: () => { tone('sine', 1760, 1750, 0.6, 0.18); quack(0.06, 1.45); }, tick: () => { for (let i = 0; i < 5; i++) tone('square', 1500, 1400, 0.02, 0.05, i * 0.11); },
+  whoosh: () => hiss(0.55, 0.12, 700), grab: () => tone('sine', 300, 620, 0.25, 0.18), pop: () => { hiss(0.09, 0.6, 1600); quack(0.08, 0.9); },
+  clack: () => { tone('square', 260, 120, 0.05, 0.12); }, won: () => { quack(0, 1); quack(0.2, 1.25); },
+  boot: () => { hiss(0.12, 0.3, 500); tone('sine', 220, 60, 0.16, 0.6); quack(0.09, 1.6); },
+  cat: () => { tone('sawtooth', 420, 880, 0.16, 0.3, 0, 1300); tone('sawtooth', 880, 380, 0.34, 0.3, 0.15, 1200); quack(0.3, 1.5); },
+  bowl: () => { tone('sine', 1300, 1250, 0.5, 0.2); tone('sine', 1950, 1900, 0.35, 0.1); quack(0.35, 1); },
+  toot: () => { for (let i = 0; i < 13; i++) tone('sawtooth', 118 - i * 4 + (i % 3) * 14, 84 - i * 2, 0.05, 0.42, i * 0.042, 330); },
+  stopped: () => { tone('sawtooth', 250, 90, 0.8, 0.3, 0.1, 700); for (let i = 0; i < 4; i++) tone('square', 700 - i * 90, 600 - i * 90, 0.03, 0.05, i * 0.18); },
+};
+
+/* ---------- captions: the duck, subtitled ---------- */
+const LINES = {
+  gave: ['it had to give the fishbowl back'],
+  start: ['confident quack', 'quack of a duck with a plan', 'it has learned nothing'],
+  bonk: ['quack', 'wall', 'offended quack', 'the wall again', 'long quack, mostly vowels', 'it lives here now'],
+  land: ['thud', 'that was on purpose', 'undignified thud', 'the floor, as expected'],
+  boing: ['boing', 'regret, rising', 'quack, getting further away'],
+  tick: ['it is quite warm in here', 'toasting'], toast: ['golden brown', 'breakfast is airborne'],
+  whoosh: ['wind', 'its hair is ruined. it has no hair'], grab: ['smug quack', 'it can fly now, apparently'], pop: ['it can not fly now', 'quack, briefly'],
+  bowl: ['one small step for duck', 'muffled quack'], cat: ['the cat was asleep', 'the cat was asleep again', 'the cat has had enough', 'the cat has notes'],
+  boot: ['boot', 'a second boot'], toot: ['that was the cushion', 'that was not the cushion', 'nobody say anything'],
+  clack: [], stopped: ['tell them I was a good duck', 'quack, fading', 'it just needs a minute'], won: ['never in doubt', 'quack of triumph'], alone: ['...hello?', 'quack?'],
+};
+const READ = .8; let queued = null, quietFor = 0, beats = {};
+// A beat: freeze the action so the joke reads. Full length the first time, a flicker on repeats.
+const beat = (k, s) => { vis.hold = beats[k] ? .07 : s; beats[k] = true; };
+function caption(k, hold = 1.5) { const l = LINES[k]; if (!l?.length || ((k === 'bonk' || k === 'land') && cap && cap.gag && cap.life > .5)) return; const i = said[k] = (said[k] ?? -1) + 1; const next = { t: l[i % l.length], life: hold, gag: k !== 'bonk' && k !== 'land', age: 0 }; if (cap?.gag && next.gag && cap.age < READ) queued = next; else { cap = next; queued = null; } }
+
+/* ---------- drawing ---------- */
+const box = (c, x, y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+const disc = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+const shape = (c, f, fn) => { c.fillStyle = f; c.beginPath(); fn(c); c.fill(); };
+const line = (c, col, w, fn) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); fn(c); c.stroke(); };
+
+function cloud(c, x, y, s, f) { shape(c, f, () => { c.arc(x - 22 * s, y, 15 * s, 0, TAU); c.arc(x, y - 9 * s, 21 * s, 0, TAU); c.arc(x + 24 * s, y, 14 * s, 0, TAU); c.rect(x - 24 * s, y - 2 * s, 50 * s, 16 * s); }); }
+
+let bg;
+function paintRoom(k) {
+  bg = document.createElement('canvas'); bg.width = Math.ceil((NEXT + W) * k); bg.height = Math.ceil(H * k);
+  const c = bg.getContext('2d'); c.scale(k, k);
+  // wallpaper, lit from the window
+  let gr = c.createLinearGradient(0, 0, W, H); const th = THEMES[(roomNo() - 1) % THEMES.length]; gr.addColorStop(0, th[0]); gr.addColorStop(1, th[1]); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, 860);
+  for (let r = 0; r < 9; r++) for (let q = 0; q < 6; q++) { const x = q * 160 + (r % 2 ? 100 : 20), y = r * 98 + 44; shape(c, 'rgba(255,255,255,.13)', () => { c.moveTo(x, y - 9); c.quadraticCurveTo(x + 3, y - 3, x + 9, y); c.quadraticCurveTo(x + 3, y + 3, x, y + 9); c.quadraticCurveTo(x - 3, y + 3, x - 9, y); c.quadraticCurveTo(x - 3, y - 3, x, y - 9); }); }
+  // window
+  box(c, 252, 86, 236, 254, 6, 'rgba(12,28,90,.35)'); box(c, 244, 76, 236, 254, 6, CREAM);
+  gr = c.createLinearGradient(0, 90, 0, 316); gr.addColorStop(0, '#ff9d6b'); gr.addColorStop(1, '#ffe08a'); c.fillStyle = gr; c.fillRect(258, 90, 208, 226);
+  disc(c, 418, 246, 30, '#fff3b8'); cloud(c, 320, 158, 1, '#ffd0a8'); cloud(c, 412, 126, .6, '#ffc095');
+  shape(c, '#c9566b', () => { c.moveTo(258, 290); c.quadraticCurveTo(330, 240, 400, 284); c.quadraticCurveTo(440, 262, 466, 276); c.lineTo(466, 316); c.lineTo(258, 316); });
+  c.fillStyle = CREAM; c.fillRect(356, 86, 12, 236); c.fillRect(252, 196, 220, 12); box(c, 232, 324, 260, 18, 4, '#fff'); box(c, 232, 338, 260, 6, 3, DCREAM);
+  shape(c, 'rgba(255,226,150,.13)', () => { c.moveTo(262, 344); c.lineTo(466, 344); c.lineTo(640, 860); c.lineTo(380, 860); });
+  // portrait of an ancestor
+  disc(c, 611, 450, 5, '#1f449f');
+  // skirting and floor
+  c.fillStyle = CREAM; c.fillRect(0, 846, W, 54); c.fillStyle = DCREAM; c.fillRect(0, 846, W, 5); c.fillRect(0, 892, W, 8);
+  c.fillStyle = '#d9824a'; c.fillRect(0, 900, W, 60); c.fillStyle = '#c26d39'; c.fillRect(0, 928, W, 3); for (const [x, y] of [[120, 900], [430, 900], [690, 900], [260, 930], [560, 930]]) c.fillRect(x, y, 3, 30);
+  // toy cabinet
+  const b = room.cabinet; box(c, b.x + 10, b.y + 12, b.w, b.h - 12, 4, 'rgba(12,28,90,.3)'); box(c, b.x, b.y, b.w, b.h, 5, '#f28aa2'); c.fillStyle = '#d4647f'; c.fillRect(b.x + b.w - 16, b.y + 4, 16, b.h - 4);
+  box(c, b.x + 12, b.y + 22, b.w - 38, 92, 3, '#8c3350'); box(c, b.x + 12, b.y + 126, b.w - 38, 108, 3, '#ffb0c0'); disc(c, b.x + 90, b.y + 180, 6, '#8c3350');
+  box(c, b.x + 22, b.y + 78, 32, 36, 2, '#ffcf24'); box(c, b.x + 54, b.y + 84, 30, 30, 2, '#5b9bff'); disc(c, b.x + 44, b.y + 62, 16, RED); disc(c, b.x + 39, b.y + 57, 5, '#ff8c78');
+  box(c, b.x - 5, b.y - 1, b.w + 10, 16, 5, '#ffa9ba');
+  shelf(c, 0, room.entry.y, room.entry.w, 1); shelf(c, room.exit.x, room.exit.y, room.exit.w, -1);
+  // doorways, seen edge on
+  for (const [L, x, s] of [[room.entry, 0, 1], [room.exit, W, -1]]) {
+    const y = L.y - room.door; c.fillStyle = s > 0 ? '#122a70' : '#0f1c4d'; c.fillRect(s > 0 ? 0 : W - 12, y, 12, room.door);
+    c.fillStyle = CREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 16, 24, 16); c.fillStyle = DCREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 3, 24, 3);
+  }
+  c.fillStyle = RED; box(c, 700, 118, 84, 36, 5, RED); c.fillStyle = CREAM; c.font = '700 19px Figtree,sans-serif'; c.textAlign = 'center'; c.fillText('Out', 730, 142); line(c, CREAM, 4, () => { c.moveTo(756, 136); c.lineTo(773, 136); c.moveTo(767, 130); c.lineTo(773, 136); c.lineTo(767, 142); });
+  // the wall between, and the unbuilt room next door
+  const dt = room.exit.y - room.door; c.fillStyle = '#0d1f55'; c.fillRect(W, 0, 40, H); c.fillStyle = '#1a3377'; c.fillRect(W, dt, 40, room.door); c.fillStyle = '#c26d39'; c.fillRect(W, room.exit.y, 40, 22);
+  c.save(); c.translate(NEXT, 0); c.fillStyle = '#152356'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a2b66'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, H);
+  shape(c, 'rgba(255,214,120,.2)', () => { c.moveTo(0, dt); c.lineTo(330, dt - 60); c.lineTo(330, room.exit.y + 120); c.lineTo(0, room.exit.y); });
+  shelf(c, 0, room.exit.y, 290, 1); c.fillStyle = '#0d1740'; c.fillRect(0, 900, W, 60);
+  line(c, '#8f9bd0', 2, () => { c.moveTo(190, 0); c.lineTo(126, 62); c.moveTo(190, 0); c.lineTo(254, 62); }); box(c, 90, 60, 200, 74, 6, CREAM); c.fillStyle = INK; c.font = '700 20px Figtree,sans-serif'; c.fillText('Nobody has built', 190, 92); c.fillText('this room yet', 190, 117);
+  c.restore();
+}
+function shelf(c, x, y, w, s) {
+  c.fillStyle = 'rgba(12,28,90,.28)'; c.fillRect(x, y + 22, w, 12); box(c, x - 8, y, w + 8 + (s < 0 ? 8 : 0), 22, 4, '#d9824a'); c.fillStyle = '#eda066'; c.fillRect(x, y + 1, w - 4, 5);
+  const e = s > 0 ? 0 : x + w; line(c, '#8a4522', 9, () => { c.moveTo(e + s * 6, y + 78); c.quadraticCurveTo(e + s * 20, y + 40, e + s * Math.min(88, w * .7), y + 26); });
+}
+function portrait(c, dx, dy) {
+  // the ancestor on the wall watches everything and gets knocked crooked
+  c.save(); c.translate(611, 452); c.rotate(vis.tilt); line(c, '#1f449f', 3, () => { c.moveTo(0, 0); c.lineTo(-34, 14); c.moveTo(0, 0); c.lineTo(34, 14); }); c.translate(-611, -452);
+  box(c, 556, 474, 122, 146, 5, 'rgba(12,28,90,.35)'); box(c, 550, 466, 122, 146, 5, '#c98a2b'); box(c, 562, 478, 98, 122, 3, '#7c2c4a');
+  c.translate(607, 556); c.scale(.92, .92); const a = Math.atan2(dy - 530, dx - 625); duck(c, { key: .7, look: [Math.cos(a) * 2.6, Math.sin(a) * 2.6], frown: true }); c.restore();
+}
+function duck(c, v = {}) {
+  // origin is the middle of the body, feet on y = 34; faces right
+  const st = v.step || 0;
+  for (const f of [-1, 1]) { const lift = v.air ? 2 : Math.max(0, Math.sin(st + (f > 0 ? Math.PI : 0))) * 7, sx = f * 9 + (v.air ? -4 : Math.cos(st + (f > 0 ? Math.PI : 0)) * 5); line(c, '#b8560f', 5, () => { c.moveTo(f * 8, 18); c.lineTo(sx, 28 - lift); }); box(c, sx - 8, 27 - lift, 21, 7, 3.5, f > 0 ? '#ff8a1f' : '#dc6c12'); }
+  c.save(); c.translate(-10, -16); c.rotate(-.45); line(c, '#8d96ac', 5, () => { c.moveTo(0, 0); c.lineTo(0, -17); }); c.translate(0, -24); c.scale(Math.cos(v.key || 0) * .85 + (Math.cos(v.key || 0) < 0 ? -.15 : .15), 1); line(c, '#d5dbe8', 6, () => { c.ellipse(-9, 0, 8, 7, 0, 0, TAU); c.moveTo(17, 0); c.ellipse(9, 0, 8, 7, 0, 0, TAU); }); c.restore();
+  const body = () => { c.moveTo(-41, -13); c.quadraticCurveTo(-31, -10, -23, -13); c.quadraticCurveTo(-4, -20, 10, -13); c.lineTo(29, -9); c.quadraticCurveTo(36, 8, 24, 19); c.quadraticCurveTo(10, 27, -10, 25); c.quadraticCurveTo(-35, 20, -41, -13); };
+  shape(c, '#ffc91f', body);
+  c.save(); c.beginPath(); body(c); c.clip(); shape(c, '#e89c0c', () => { c.moveTo(-44, 2); c.quadraticCurveTo(0, 26, 40, 2); c.lineTo(40, 34); c.lineTo(-44, 34); }); c.fillStyle = RED; c.fillRect(-44, 13, 90, 5); c.restore();
+  disc(c, 17, -25, 20, '#ffc91f'); c.save(); c.beginPath(); c.arc(17, -25, 20, 0, TAU); c.clip(); disc(c, 11, -33, 24, '#ffda4f'); disc(c, 9, -36, 11, '#ffeb9b'); c.restore();
+  shape(c, '#ffe27a', () => { c.moveTo(-24, -4); c.quadraticCurveTo(-4, -14, 12, -3); c.quadraticCurveTo(4, 13, -11, 10); c.quadraticCurveTo(-23, 8, -24, -4); }); line(c, '#e89c0c', 2.5, () => { c.moveTo(-14, 3); c.quadraticCurveTo(-5, 7, 3, 0); });
+  if (v.print) { c.save(); c.translate(-27, 4); c.rotate(-.5); box(c, -7, -11, 12, 15, 5, '#8a4522'); box(c, -6, 6, 10, 7, 2, '#8a4522'); c.restore(); }
+  if (v.soot) { c.globalAlpha = v.soot * .8; shape(c, '#3a2a26', body); disc(c, 17, -25, 20, '#3a2a26'); c.globalAlpha = 1; }
+  if (v.shame) for (const x of [9, 29]) disc(c, x, -18, 5, 'rgba(232,70,60,.65)');
+  const open = v.quack ? 5 : 0;
+  if (v.stare) {
+    // straight down the lens
+    for (const x of [8, 27]) { disc(c, x, -30, 6.6, '#fff'); if (v.blink) line(c, '#e89c0c', 4, () => { c.moveTo(x - 6, -30); c.lineTo(x + 6, -30); }); else disc(c, x, -29.5, 3, INK); }
+    shape(c, '#e06a10', () => c.ellipse(17.5, -15 + open * .6, 8, 5, 0, 0, TAU)); shape(c, '#ff8a1f', () => c.ellipse(17.5, -18, 10, 5, 0, 0, TAU)); extras(c, v); return;
+  }
+  shape(c, '#e06a10', () => { c.moveTo(32, -22); c.quadraticCurveTo(44, -19 + open, 51, -19 + open); c.quadraticCurveTo(42, -12 + open, 31, -16); }); shape(c, '#ff8a1f', () => { c.moveTo(33, -30); c.quadraticCurveTo(42, -26 - open, 54, -22 - open * .6); c.quadraticCurveTo(43, -17, 32, -20); });
+  if (v.squint) line(c, INK, 3.5, () => { c.moveTo(18, -34); c.lineTo(25, -30); c.lineTo(18, -26); });
+  else if (v.off) line(c, INK, 3.5, () => { c.moveTo(17, -29); c.quadraticCurveTo(22, -25, 27, -29); });
+  else if (v.dizzy) { disc(c, 22, -30, 8, '#fff'); line(c, INK, 2, () => { for (let i = 0; i < 22; i++) { const a = i * .55 + clock * 9, q = i * .32; c.lineTo(22 + Math.cos(a) * q, -30 + Math.sin(a) * q); } }); }
+  else { const e = v.air ? 7.5 : 5.2, l = v.look || [1, 0]; disc(c, 22, -30, e + 1.6, '#fff'); disc(c, 22 + l[0], -30 + l[1], e * .6, INK); if (!v.look) disc(c, 21.5, -32, 1.6, '#fff'); if (v.frown) line(c, '#b87400', 3.5, () => { c.moveTo(13, -40); c.lineTo(29, -35); }); }
+  extras(c, v);
+}
+function extras(c, v) {
+  if (v.paw) { c.save(); c.translate(6, -36); c.rotate(-.7); box(c, -11, -4, 22, 8, 4, '#ffb9a0'); box(c, -4, -4, 8, 8, 1, '#ffe3d6'); c.restore(); }
+  if (v.toast) { c.save(); c.translate(14, v.bowl ? -66 : -49); c.rotate(-.16); box(c, -17, -8, 34, 11, 4, '#b4672a'); box(c, -15, -7, 30, 5, 2, '#f3c27c'); box(c, -5, -10, 10, 6, 2, '#ffe27a'); c.restore(); }
+  if (v.bowl) glass(c, 21, -27, 1, true);
+}
+function glass(c, x, y, s, worn) {
+  c.save(); c.translate(x, y); c.scale(s, s); if (worn) c.rotate(Math.PI);
+  shape(c, worn ? 'rgba(190,225,255,.2)' : 'rgba(190,225,255,.36)', () => c.arc(0, 0, 33, 0, TAU));
+  if (!worn) { shape(c, 'rgba(90,170,255,.6)', () => c.arc(0, 0, 30, .1, Math.PI - .1)); shape(c, '#ff8a1f', () => { c.ellipse(-3, 13, 9, 5.5, 0, 0, TAU); c.moveTo(4, 13); c.lineTo(14, 7); c.lineTo(14, 19); }); disc(c, -8, 12, 1.7, INK); }
+  line(c, 'rgba(255,255,255,.75)', 2.5, () => c.arc(0, 0, 33, 0, TAU)); line(c, 'rgba(255,255,255,.9)', 4, () => worn ? c.arc(0, 0, 25, .25, .95) : c.arc(0, 0, 25, 3.4, 4.1)); line(c, '#e8f3ff', 5, () => { c.moveTo(-20, -28); c.lineTo(20, -28); }); c.restore();
+}
+function cat(c, k, t) {
+  // k: 1 just after the swat, fading to 0
+  const awake = k > .02, F = '#8f86b8', D = '#6f669c'; shape(c, 'rgba(12,28,90,.28)', () => c.ellipse(6, 24, 54, 7, 0, 0, TAU));
+  line(c, D, 11, () => { c.moveTo(-40, 14); c.quadraticCurveTo(-66, awake ? -30 : 20, awake ? -52 : -34, awake ? -46 : 25); });
+  shape(c, F, () => { c.moveTo(-50, 24); c.quadraticCurveTo(-54, -20, -8, -23); c.quadraticCurveTo(44, -22, 48, 24); }); line(c, D, 5, () => { for (const x of [-28, -14, 0]) { c.moveTo(x, -20); c.lineTo(x - 3, -6); } });
+  c.save(); c.translate(34, awake ? -20 : 0); shape(c, F, () => { c.moveTo(-21, -8); c.lineTo(-17, -29); c.lineTo(-3, -18); c.lineTo(6, -18); c.lineTo(18, -29); c.lineTo(22, -8); c.closePath(); }); shape(c, F, () => c.ellipse(0, 0, 23, 19, 0, 0, TAU));
+  if (awake) { for (const x of [-9, 9]) { disc(c, x, -3, 6, '#ffe27a'); c.fillStyle = INK; c.fillRect(x - 1.3, -8, 2.6, 10); } line(c, INK, 3, () => { c.moveTo(-17, -13); c.lineTo(-4, -8); c.moveTo(17, -13); c.lineTo(4, -8); }); shape(c, '#7c2c4a', () => c.ellipse(0, 9, 5, 4, 0, 0, TAU)); }
+  else { line(c, INK, 2.5, () => { for (const x of [-9, 9]) { c.moveTo(x - 5, -2); c.quadraticCurveTo(x, 3, x + 5, -2); } }); shape(c, '#ff9db0', () => { c.moveTo(-3, 4); c.lineTo(3, 4); c.lineTo(0, 8); }); }
+  c.restore(); if (awake) line(c, F, 13, () => { c.moveTo(38, 4); c.lineTo(44 + 34 * k, -18 * k + 4); }); else box(c, 22, 14, 26, 11, 5, F);
+}
+function drawBoot(c, k) {
+  const o = Math.sin(Math.min(1, k) * Math.PI * .5) * 46; box(c, -44, -24, 9, 48, 3, '#8d96ac');
+  line(c, '#d5dbe8', 5, () => { const e = -8 + o; c.moveTo(-36, 0); for (let i = 1; i < 9; i++) c.lineTo(-36 + (e + 36) * i / 9, i % 2 ? -12 : 12); c.lineTo(e, 0); });
+  c.translate(o, 0); shape(c, '#8a4522', () => { c.moveTo(-12, -32); c.lineTo(14, -32); c.lineTo(16, -6); c.quadraticCurveTo(42, -6, 42, 16); c.lineTo(-12, 16); }); shape(c, '#a85c2f', () => { c.moveTo(-9, -29); c.lineTo(5, -29); c.lineTo(6, 2); c.lineTo(-9, 6); }); box(c, -14, 15, 58, 10, 3, INK); box(c, -15, -36, 32, 9, 4, CREAM); line(c, CREAM, 2.5, () => { for (const y of [-20, -12, -4]) { c.moveTo(6, y); c.lineTo(15, y + 2); } });
+}
+function pin(c, x, y) { disc(c, x + 1.5, y + 2, 6, 'rgba(0,0,0,.25)'); disc(c, x, y, 6, '#f2b632'); disc(c, x - 2, y - 2, 2, '#fff2c0'); }
+function part(c, p, o = {}) {
+  const half = KINDS[p.k].half, ang = p.ang ?? rad(p.a); c.save(); c.translate(p.x, p.y);
+  if (p.k === 'cat' || p.k === 'boot' || p.k === 'bowl' || p.k === 'cushion') {
+    const k = p.kick || 0, flip = Math.abs(p.a) > 90; c.save();
+    if (p.k === 'cat') { if (p.y < 860 && !o.icon) { box(c, -56, 24, 112, 9, 3, '#d9824a'); box(c, -56, 24, 112, 3, 2, '#eda066'); } if (flip) c.scale(-1, 1); cat(c, k); }
+    if (p.k === 'boot') { c.rotate(ang); if (flip) c.scale(1, -1); drawBoot(c, k); }
+    if (p.k === 'bowl' && !p.used) glass(c, 0, 0, 1);
+    if (p.k === 'cushion') { const q = 1 - k * .65; shape(c, 'rgba(12,28,90,.28)', () => c.ellipse(5, 11, 46, 6, 0, 0, TAU)); c.translate(0, 12); c.scale(1 + k * .1, q); box(c, -60, -14, 24, 9, 3, '#c43a5e'); shape(c, '#ee5b80', () => c.ellipse(0, -13, 45, 14, 0, 0, TAU)); shape(c, '#ff9db4', () => c.ellipse(-10, -19, 24, 5, 0, 0, TAU)); }
+    c.restore(); if (p.k === 'cat' && !k && !o.icon) { c.fillStyle = CREAM; c.textAlign = 'center'; for (let i = 0; i < 3; i++) { const z = (clock * .4 + i / 3) % 1; c.globalAlpha = Math.sin(z * Math.PI); c.font = `700 ${14 + z * 12}px Figtree,sans-serif`; c.fillText('z', (flip ? -1 : 1) * (44 + z * 22), -26 - z * 44); } c.globalAlpha = 1; }
+    c.restore(); ring(c, p, o, half); return;
+  }
+  if (p.k === 'seesaw') { shape(c, 'rgba(12,28,90,.25)', () => { c.moveTo(6, 6); c.lineTo(34, 56); c.lineTo(-22, 56); }); shape(c, '#ffcf24', () => { c.moveTo(0, -4); c.lineTo(26, 48); c.lineTo(-26, 48); }); shape(c, '#dc9d00', () => { c.moveTo(0, -4); c.lineTo(26, 48); c.lineTo(6, 48); }); }
+  c.save(); c.translate(6, 9); c.rotate(ang); if (p.k !== 'balloon') box(c, -half, p.k === 'toaster' ? -30 : -8, half * 2, p.k === 'toaster' ? 60 : 16, 8, 'rgba(12,28,90,.28)'); c.restore();
+  c.rotate(ang);
+  if (p.k === 'plank') { box(c, -half, -8, half * 2, 16, 5, '#e9b06b'); c.fillStyle = '#f7cd90'; c.fillRect(-half + 4, -7, half * 2 - 8, 4); c.fillStyle = '#c4843f'; c.fillRect(-half + 3, 4, half * 2 - 6, 4); pin(c, -half + 16, 0); pin(c, half - 16, 0); }
+  if (p.k === 'seesaw') { box(c, -half, -8, half * 2, 16, 6, RED); c.fillStyle = DRED; c.fillRect(-half + 3, 4, half * 2 - 6, 4); for (const s of [-1, 1]) box(c, s > 0 ? half - 34 : -half + 8, -8, 26, 12, 3, CREAM); pin(c, 0, 0); }
+  if (p.k === 'trampoline') { const dip = Math.sin((p.kick || 0) * 9) * (p.kick || 0) * 16; box(c, -half, -2, 12, 12, 4, '#8d96ac'); box(c, half - 12, -2, 12, 12, 4, '#8d96ac'); line(c, '#8d96ac', 5, () => { c.moveTo(-half + 8, 8); c.lineTo(-half + 26, 24); c.moveTo(half - 8, 8); c.lineTo(half - 26, 24); }); line(c, '#46507a', 2.5, () => { for (let x = -half + 12; x < half - 6; x += 13) { c.moveTo(x, 2); c.lineTo(x + 6, 10); c.lineTo(x + 12, 2); } }); line(c, RED, 9, () => { c.moveTo(-half + 5, -3); c.quadraticCurveTo(0, -3 + dip * 2, half - 5, -3); }); line(c, '#ff8c78', 2.5, () => { c.moveTo(-half + 7, -5); c.quadraticCurveTo(0, -5 + dip * 2, half - 7, -5); }); }
+  if (p.k === 'fan') { const spin = (o.t || 0) * 16; if (o.reach) { const gr = c.createLinearGradient(0, 0, 0, -FAN.len); gr.addColorStop(0, 'rgba(255,255,255,.3)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(-FAN.half, -FAN.len, FAN.half * 2, FAN.len); }
+    if (o.blow) line(c, 'rgba(255,255,255,.55)', 3, () => { for (let i = 0; i < 5; i++) { const z = ((o.t * 1.5 + i * .37) % 1) * FAN.len, x = (i - 2) * 22; c.moveTo(x, -26 - z * .85); c.lineTo(x, -50 - z * .85); } });
+    box(c, -10, 2, 20, 24, 5, '#46507a'); shape(c, '#cfe0ff', () => { c.ellipse(0, -11, 32 * Math.abs(Math.cos(spin)) + 3, 7, 0, 0, TAU); }); disc(c, 0, -11, 7, '#ffcf24'); line(c, RED, 5, () => { c.moveTo(-34, 2); c.quadraticCurveTo(-36, -22, 0, -23); c.quadraticCurveTo(36, -22, 34, 2); c.closePath(); }); }
+  if (p.k === 'toaster') { const up = (p.kick || 0) * 34; for (const x of [-20, 8]) { box(c, x, -34 - up, 14, 26, 4, '#b4672a'); box(c, x + 2, -32 - up, 10, 22, 3, '#f3c27c'); } box(c, -46, -30, 92, 60, 15, '#9fc0ff'); shape(c, '#6d94e0', () => { c.roundRect(-46, 8, 92, 22, [0, 0, 15, 15]); }); box(c, -28, -30, 56, 6, 3, '#46507a'); c.fillStyle = RED; c.fillRect(-46, 0, 92, 7); box(c, 40, -14 + (o.held ? 14 : 0), 12, 8, 3, INK); disc(c, 26, 18, 5, '#8d96ac'); }
+  if (p.k === 'balloon' && !p.used) { line(c, CREAM, 2, () => { c.moveTo(0, 28); c.quadraticCurveTo(9, 44, 0, 62); }); balloon(c); }
+  c.restore();
+  ring(c, p, o, half);
+}
+function ring(c, p, o, half) {
+  if (o.sel) { c.save(); c.translate(p.x, p.y); c.setLineDash([8, 7]); c.lineWidth = 3; c.strokeStyle = o.bad ? '#ff8c78' : '#ffe27a'; c.beginPath(); c.arc(0, 0, half + 16, 0, TAU); c.stroke(); c.restore(); }
+}
+function balloon(c) { shape(c, DRED, () => { c.moveTo(-6, 34); c.lineTo(6, 34); c.lineTo(0, 26); }); shape(c, RED, () => c.ellipse(0, 0, 25, 29, 0, 0, TAU)); shape(c, '#ff8c78', () => c.ellipse(-9, -11, 6, 9, .5, 0, TAU)); }
+
+function draw() {
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, sh = still ? 0 : vis.shake;
+  g.setTransform(scale, 0, 0, scale, 0, 0); g.imageSmoothingQuality = 'high';
+  g.translate(-cam + Math.sin(clock * 90) * sh, Math.cos(clock * 77) * sh);
+  g.drawImage(bg, 0, 0, NEXT + W, H);
+  const name = show ? called(chain.rooms[show.i].name) : Relay.cleanName($('builder').value);
+  if (show || (mode === 'won' && name)) { g.font = '700 21px Figtree,sans-serif'; const w = g.measureText('Room by ' + name).width + 32; box(g, 788 - w, 66, w, 40, 6, '#c98a2b'); box(g, 792 - w, 70, w - 8, 32, 4, CREAM); g.fillStyle = INK; g.textAlign = 'center'; g.fillText('Room by ' + name, 788 - w / 2, 93); }
+  if (mode === 'build' && trail.length) { trail.forEach(([x, y], i) => disc(g, x, y, 4, `rgba(255,226,122,${.25 + .6 * i / trail.length})`)); for (const [x, y] of marks) line(g, CREAM, 4, () => { g.moveTo(x - 7, y - 7); g.lineTo(x + 7, y + 7); g.moveTo(x + 7, y - 7); g.lineTo(x - 7, y + 7); }); }
+  portrait(g, sim ? (mode === 'won' ? outro : sim.duck.x) : 30, sim ? sim.duck.y : 400);
+  if (ghost && mode === 'build' && !show && !parts.some((p) => p.k === ghost.k)) { g.save(); g.setLineDash([12, 10]); g.lineWidth = 4; g.strokeStyle = '#ffe27a'; g.beginPath(); g.arc(ghost.x, ghost.y, 52, 0, TAU); g.stroke(); g.globalAlpha = .35; part(g, ghost, { t: 0, icon: true }); g.restore(); }
+  const list = sim ? sim.parts : parts;
+  list.forEach((p, i) => part(g, p, { t: sim || (p.k === 'fan' && sel === p) ? clock : i, blow: !!sim && mode === 'run', reach: p.k === 'fan' && !sim && (sel === p), sel: !sim && sel === p, bad: drag && drag.p === p && !fits(p, parts), held: sim && sim.duck.held > 0 }));
+  if (drag && drag.fresh && !parts.includes(drag.p) && drag.over) part(g, drag.p, { sel: true, bad: !fits(drag.p, parts), t: 0, reach: drag.p.k === 'fan' });
+  const d = sim ? sim.duck : { x: 30, y: room.entry.y - R, squash: 0, ground: true, ...wornNow() };
+  g.save();
+  const dx = mode === 'won' ? outro : d.x; g.translate(dx, d.y);
+  if (d.ground && mode !== 'build') { g.fillStyle = 'rgba(12,28,90,.3)'; g.beginPath(); g.ellipse(6, R - 1, 32, 5, 0, 0, TAU); g.fill(); }
+  if (d.balloon > 0) { line(g, CREAM, 2, () => { g.moveTo(0, -30); g.lineTo(Math.sin(clock * 3) * 6, -72); }); g.save(); g.translate(Math.sin(clock * 3) * 6, -106); balloon(g); g.restore(); }
+  if (mode === 'stopped') g.translate(0, -7 * vis.fall);
+  g.rotate(vis.rot - vis.face * 1.52 * vis.fall + (vis.dizzy > 0 && d.ground ? Math.sin(clock * 11) * .16 : 0)); g.translate(0, R); g.scale(vis.face * (1 + d.squash * .22), 1 - d.squash * .28); g.translate(0, -R);
+  if (d.held > 0) g.translate(Math.sin(clock * 80) * 1.5, 0);
+  duck(g, { step: vis.walk, air: !!sim && !d.ground && mode === 'run', key: vis.key, squint: vis.squint > 0, off: mode === 'stopped' && vis.fall > .9, quack: vis.wide > 0, stare: vis.stare > 0 || d.held > 0, blink: vis.stare > 0 && vis.stare % 1 < .13, dizzy: vis.dizzy > 0, soot: Math.min(1, vis.soot), shame: vis.shame > 0, toast: d.toast, bowl: d.bowl, paw: d.paw, print: d.print });
+  g.restore();
+  if (vis.dizzy > 0) for (let i = 0; i < 4; i++) { const a = clock * 5 + i * TAU / 4; star(g, dx + vis.face * 17 + Math.cos(a) * 34, d.y - 58 + Math.sin(a) * 9, 8); }
+  if (vis.soot > .4) for (let i = 0; i < 3; i++) { const z = (clock * .9 + i / 3) % 1; disc(g, dx - 4 + Math.sin(z * 6 + i) * 8, d.y - 46 - z * 60, 5 + z * 10, `rgba(230,230,245,${.5 * (1 - z)})`); }
+  for (const b of bits) { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.min(1, b.life * 2); if (b.star) star(g, 0, 0, 10); else if (b.gas) disc(g, 0, 0, 22 - b.life * 14, 'rgba(196,214,96,.55)'); else box(g, -5, -5, 10, 10, 2, b.c); g.restore(); }
+  if (iris) { g.setTransform(scale, 0, 0, scale, 0, 0); g.fillStyle = '#0d1230'; g.beginPath(); g.rect(-5, -5, W + 10, H + 10); g.arc(Math.max(0, Math.min(W, dx - cam)), d.y, iris.k * iris.k * 1250, 0, TAU, true); g.fill(); }
+  captions();
+}
+function star(c, x, y, s) { shape(c, '#ffe27a', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? s * .42 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } }); }
+function captions() {
+  if (!cap) return; g.setTransform(scale, 0, 0, scale, 0, 0); const t = '[' + (sim?.duck.bowl && mode !== 'build' ? cap.t.replace(/^(?!muffled)(.*)quack/, '$1muffled quack') : cap.t) + ']';
+  g.font = '700 32px Figtree,sans-serif'; g.textAlign = 'center'; const w = g.measureText(t).width + 36; g.globalAlpha = Math.min(1, cap.life * 5); box(g, W / 2 - w / 2, 894, w, 50, 6, 'rgba(14,13,28,.88)'); g.fillStyle = '#fff'; g.fillText(t, W / 2, 929); g.globalAlpha = 1;
+}
+function burst(x, y, n, star, c = '#f3c27c') { for (let i = 0; i < n; i++) bits.push({ x, y, vx: (Math.random() - .5) * 420, vy: -Math.random() * 380 - 60, r: Math.random() * 6, star, c, life: .8 }); }
+
+/* ---------- the loop ---------- */
+const jolt = (v) => { vis.tiltTo += (vis.tiltTo > 0 ? -1 : 1) * v; vis.tiltTo = Math.max(-.5, Math.min(.5, vis.tiltTo * 1.15)); };
+function wipe(cb) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return cb();
+  if (iris?.dir < 0) iris.cb = cb; else iris = { k: 1, dir: -1, cb };
+}
+function onEvent(e) {
+  if (!['step', 'bonk', 'land', 'clack'].includes(e.type)) quietFor = 0;
+  const d = sim.duck; muffled = d.bowl; SOUND[e.type]?.(e.v);
+  if (e.type === 'whoosh' ? !said.whoosh : e.type === 'land' ? e.v > 560 : e.type !== 'step' && e.type !== 'clack') caption(e.type);
+  if (e.type === 'bonk') { vis.squint = .45; vis.wide = .2; vis.shake = 5; marks.push([d.x, d.y]); burst(d.x - d.dir * 30, d.y - 24, 4, true);
+    hits = hits.filter((t) => sim.t - t < 5); hits.push(sim.t); if (hits.length === 3) { vis.dizzy = 2.4; hits = []; } else if (sim.bonks % 2 === 0) vis.stare = 1.1; }
+  if (e.type === 'land' && e.v > 500) { vis.shake = Math.min(9, e.v / 120); jolt(.09); if (e.v > 750) vis.stare = 1.3; }
+  if (e.type === 'boot') { beat('boot', .22); vis.shake = 9; vis.spin = d.dir * 13; vis.wide = .5; jolt(.12); burst(d.x - d.dir * 30, d.y, 8, true); }
+  if (e.type === 'cat') { beat('cat', .4); vis.shake = 7; vis.spin = -d.dir * 10; vis.wide = .5; burst(d.x, d.y + 20, 8, true); }
+  if (e.type === 'bowl') { vis.stare = 1.4; beat('bowl', .55); }
+  if (e.type === 'toot') { vis.shame = 2.6; vis.stare = 1.6; beat('toot', .5); for (let i = 0; i < 7; i++) bits.push({ x: d.x - d.dir * 30, y: d.y + 24, vx: -d.dir * (60 + i * 26), vy: -20 - i * 14, r: 0, gas: true, life: .9 }); }
+  if (e.type === 'tick') vis.stare = 0;
+  if (e.type === 'boing') vis.spin = d.dir * 5.5;
+  if (e.type === 'toast') { vis.spin = d.dir * 9; vis.wide = .3; vis.soot = 2.8; burst(d.x, d.y, 9, false); }
+  if (e.type === 'pop') { burst(d.x, d.y - 100, 8, false, RED); vis.wide = .3; }
+  if (e.type === 'won') { mode = 'won'; if (!show) { fails = 0; ghost = null; } outro = d.x; d.y = room.exit.y - R; d.ground = true; finish(); }
+  if (e.type === 'stopped') { mode = 'stopped'; fails++; const right = d.x > 670, high = d.y < 620; const near = d.x > 345 - 40 && d.x < 515; setTimeout(() => { if (mode === 'stopped') back(`Wound down ${near && high ? 'on top of the cabinet' : right ? 'under the way out' : d.x < 345 ? 'by the way in' : 'on the far side'}. ${fails > 3 ? 'Stuck? Press Hint.' : 'Follow the dots.'}`); }, 1900); }
+}
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt;
+  for (const k of ['wide', 'squint']) vis[k] = Math.max(0, vis[k] - dt); vis.shake = Math.max(0, vis.shake - dt * 30);
+  for (const k of ['stare', 'dizzy', 'soot', 'hold', 'shame']) vis[k] = Math.max(0, vis[k] - dt); vis.tilt += (vis.tiltTo - vis.tilt) * Math.min(1, dt * 9); if (cap) { cap.life -= dt; cap.age += dt; if (queued && cap.age >= READ) { cap = queued; queued = null; } else if (cap.life <= 0) cap = null; }
+  if (mode === 'stopped') { vis.fall = Math.min(1, vis.fall + dt * (.25 + vis.fall * 5)); if (vis.fall === 1 && !vis.down) { vis.down = true; tone('sine', 160, 60, .12, .4); vis.shake = 4; } }
+  if (mode === 'run' && !vis.hold) {
+    quietFor += dt; const pacing = quietFor > 3; if (pacing && quietFor - dt <= 3) { cap = { t: 'some time later', life: 1.4, age: 0, gag: true }; queued = null; }
+    acc += dt * (pacing ? 3 : 1);
+    while (acc >= DT && mode === 'run') { sim.step(); acc -= DT; for (const e of sim.events.splice(0)) onEvent(e); if (++sim.n % 7 === 0) trail.push([sim.duck.x, sim.duck.y]); }
+    const d = sim.duck; $('spring').firstChild.style.transform = `scaleX(${Math.max(0, sim.spring / SPRING)})`;
+    vis.key += dt * (2 + 9 * Math.max(0, sim.spring / SPRING)); vis.face += (d.dir - vis.face) * Math.min(1, dt * 16);
+    if (d.ground) { vis.rot = Math.atan2(Math.sin(vis.rot), Math.cos(vis.rot)); vis.rot += (Math.atan2(d.nx, -d.ny) - vis.rot) * Math.min(1, dt * 14); vis.spin = 0; vis.walk = (vis.walk || 0) + Math.hypot(d.vx, d.vy) * dt * .12; }
+    else if (d.balloon > 0 || d.held > 0) { vis.rot = Math.atan2(Math.sin(vis.rot), Math.cos(vis.rot)) * (1 - dt * 6); vis.spin = 0; }
+    else vis.rot += (vis.spin || d.dir * .8) * dt;
+  } else if (mode === 'won' && show) {
+    if (!show.left && (show.t += dt) > .5) { show.left = true; const n = show.i + 1; wipe(() => (n < chain.rooms.length ? play(n) : myTurn())); }
+  } else if (mode === 'won') {
+    const stop = NEXT + 190; vis.rot *= 1 - Math.min(1, dt * 12); vis.face = 1;
+    if (outro < stop) { outro = Math.min(stop, outro + 125 * dt); vis.walk += 125 * dt * .12; vis.key += dt * 5; if (outro === stop) { quack(); vis.wide = .35; vis.stare = 99; caption('alone', 2.6); showCard(); } }
+    cam += (560 - cam) * Math.min(1, dt * 1.6);
+  }
+  if (mode === 'build') { cam += (0 - cam) * Math.min(1, dt * 6); if (cam < .5) cam = 0; }
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.gas ? 0 : 1100 * dt; b.r += dt * 5; b.life -= dt; } bits = bits.filter((b) => b.life > 0);
+  if (iris) { iris.k += iris.dir * dt / .5; if (iris.dir < 0 && iris.k <= 0) { const f = iris.cb; iris = { k: 0, dir: 1 }; f(); } else if (iris.k >= 1) iris = null; }
+  draw(); requestAnimationFrame(tick);
+}
+
+/* ---------- building ---------- */
+const left = (k) => KINDS[k].n - parts.filter((p) => p.k === k).length;
+const say = (t) => { $('msg').textContent = t; };
+const plain = (a) => a.map(({ k, x, y, a }) => ({ k, x, y, a }));
+function remember() { past.push(JSON.stringify(plain(parts))); if (past.length > 60) past.shift(); }
+function ui() {
+  const asked = !$('intro').hidden, busy = mode !== 'build' || !!show || asked;
+  for (const b of $('tray').children) { const n = left(b.dataset.k); b.disabled = busy || !n; b.querySelector('b').textContent = n; b.setAttribute('aria-label', `${KINDS[b.dataset.k].name}, ${n} left. Press to add.`); }
+  $('turn').disabled = busy || !sel || KINDS[sel.k].angles.length < 2; $('remove').disabled = busy || !sel; $('undo').disabled = busy || !past.length; $('clear').disabled = busy || !parts.length; $('shuffle').disabled = busy; $('shuffle').textContent = fails > 3 ? 'Hint' : 'Shuffle'; $('shuffle').className = fails > 3 && !busy ? 'lit' : '';
+  $('go').disabled = asked; $('go').textContent = show ? 'Skip to my room' : mode === 'build' ? 'Let the duck in' : mode === 'won' ? 'Back to the room' : 'Stop the duck'; if (!busy) chain ? store.set('relay', { id: chain.id, parts: plain(parts) }) : store.set('room', plain(parts));
+}
+function turn(p, s = 1) { remember(); const a = KINDS[p.k].angles; p.a = a[(a.indexOf(p.a) + s + a.length) % a.length]; tone('square', 500, 650, .04, .06); ui(); }
+function start() {
+  sim = create(plain(show ? chain.rooms[show.i].parts : parts), wornNow()); sim.n = 0; mode = 'run'; sel = null; trail = []; marks = []; acc = 0; cam = 0; $('card').hidden = true; Object.assign(vis, { rot: 0, face: 1, spin: 0, walk: 0, stare: 0, dizzy: 0, soot: 0, hold: 0, fall: 0, down: false, shame: 0, tiltTo: 0 }); hits = []; muffled = false; queued = null; quietFor = 0; beats = {}; delete said.whoosh; quack(.1); caption(chain && wornNow().hadBowl ? 'gave' : 'start'); say(show ? `Room ${roomNo()}, built by ${called(chain.rooms[show.i].name)}` : 'Here it comes.'); ui();
+}
+function back(t) { mode = 'build'; sim = null; muffled = false; cap = null; queued = null; Object.assign(vis, { stare: 0, dizzy: 0, soot: 0, fall: 0, shame: 0 }); $('card').hidden = true; vis.rot = 0; vis.face = 1; $('spring').firstChild.style.transform = 'none'; say(t || 'Drag parts in. Tap one to turn it.'); ui(); }
+function finish() { if (!show) say('Through the door!'); ui(); burst(770, room.exit.y - 60, 14, true); }
+function showCard() {
+  const n = parts.length, rec = best && best <= n; const few = n <= 2 ? 'Two is the fewest found so far.' : ''; $('stats').textContent = `${n} part${n === 1 ? '' : 's'}, ${sim.t.toFixed(1)} seconds, ${sim.bonks} bonk${sim.bonks === 1 ? '' : 's'}. ${few ? few : rec ? (best === n ? 'That ties your fewest parts.' : `Your fewest is ${best}.`) : best ? 'That is your fewest parts yet.' : 'Can you do it with fewer?'}`;
+  const d = sim.duck, wore = outfit(d); if (wore.length) $('stats').textContent += ` It left wearing ${listed(wore)}.`;
+  if (!rec) { best = n; store.set('best', n); } $('tinker').textContent = n > 2 ? 'Use fewer parts' : 'Try another way'; unsent(); $('card').hidden = false;
+}
+/* ---------- hints: so one stuck friend doesn't end the trip ---------- */
+// Three-part rooms the solver proved. The last part is left for the player, and a near miss still works.
+const HINTS = [
+  [['balloon', 241, 590, 0], ['toaster', 587, 715, 0], ['bowl', 191, 505, 0]], [['balloon', 412, 410, 0], ['plank', 186, 569, 30], ['cat', 281, 625, 0]],
+  [['trampoline', 552, 528, -15], ['cat', 272, 613, 0], ['bowl', 174, 426, 0]], [['cushion', 496, 305, 0], ['toaster', 186, 257, -15], ['balloon', 186, 414, 0]],
+  [['bowl', 441, 426, 0], ['cat', 174, 543, 0], ['cushion', 583, 654, 0]], [['fan', 204, 457, 0], ['cushion', 428, 518, 0], ['bowl', 251, 258, 0]],
+  [['toaster', 425, 459, 15], ['fan', 728, 416, 315], ['balloon', 183, 481, 0]], [['seesaw', 625, 220, -22], ['balloon', 155, 355, 0], ['cushion', 338, 267, 0]],
+  [['toaster', 550, 637, 0], ['cat', 122, 544, 0], ['bowl', 590, 544, 0]], [['toaster', 222, 682, 0], ['balloon', 451, 580, 0], ['bowl', 208, 534, 0]],
+].map((h) => h.map(([k, x, y, a]) => ({ k, x, y, a })));
+let fails = 0, hinted = Math.random() * 10 | 0, ghost = null;
+function hint() {
+  const h = HINTS[hinted++ % HINTS.length]; remember(); parts = plain(h.slice(0, 2)); ghost = h[2]; sel = null; trail = []; marks = []; fails = 2;
+  say(`Nearly there. Put the ${KINDS[ghost.k].name.toLowerCase()} in the ring.`); ui();
+}
+
+/* ---------- passing the duck on ---------- */
+function unsent() { $('sent').hidden = true; $('pass').textContent = 'Pass the duck on'; }
+async function pass() {
+  const code = Relay.encode({ total: (chain?.total || 0) + 1, rooms: [...(chain?.rooms || []), { name: $('builder').value, parts: plain(parts) }] });
+  $('link').value = (self !== top ? PAGE : location.protocol === 'file:' ? location.href.split('#')[0] : location.origin + location.pathname) + '#' + code; $('sent').hidden = false;
+  let ok = false; try { await navigator.clipboard.writeText($('link').value); ok = true; } catch { $('link').focus(); $('link').select(); }
+  $('pass').textContent = ok ? 'Link copied' : 'Pass the duck on'; $('sentmsg').textContent = ok ? 'Now send it to one friend. The duck is at their door.' : 'Copy this link and send it to one friend.';
+}
+function play(i) { cam = 0; show = { i, t: 0 }; paintRoom(scale); start(); }
+function myTurn() { show = null; cam = 0; trail = []; marks = []; paintRoom(scale); back(parts.length ? 'Your room, as you left it.' : 'Your turn. Get it across.'); }
+// A link was opened: put the duck at this player's door.
+function arrive(c) {
+  iris = null; show = null; fails = 0; ghost = null; sel = null; past = []; trail = []; marks = []; cam = 0;
+  if (c.error) { if (chain) { chain = null; const own = store.get('room'); parts = plain(sane(own) ? own : START); } $('who').textContent = c.error === 'version' ? 'This link is from an older duck' : 'This link got damaged'; $('trip').textContent = c.error === 'version' ? 'The rooms in it no longer play back. You can still start a new trip.' : 'Part of it is missing. Ask for it again, or start a new trip yourself.'; $('watch').hidden = true; $('skip').textContent = 'Start a new trip'; }
+  else {
+    chain = c; const kept = store.get('relay'), from = called(c.rooms.at(-1).name), n = Math.min(3, c.rooms.length), wore = outfit(c.worn.at(-1)); parts = kept?.id === c.id && sane(kept.parts) ? plain(kept.parts) : [];
+    $('who').textContent = `${from} sent you the duck`; $('trip').textContent = `It has crossed ${c.total === 1 ? 'one room' : c.total + ' rooms'}${wore.length ? ` and is wearing ${listed(wore)}` : ''}. Watch ${n === c.total ? 'how it got here' : `the last ${n}`}, then build the next room.`; $('watch').hidden = false; $('skip').textContent = 'Go straight to my room';
+  }
+  $('intro').hidden = false; if (bg) paintRoom(scale); back(c.error ? 'Get the duck out the far door.' : 'Somebody is at the door.');
+}
+const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+function hit(x, y) { let b = null, bd = 1e9; for (const p of parts) { const a = rad(p.a), dx = x - p.x, dy = y - p.y, h = KINDS[p.k].half, lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a), d = Math.hypot(Math.max(0, Math.abs(lx) - h), ly); if (d < 46 && d < bd) { bd = d; b = p; } } return b; }
+function moveDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return; const [x, y] = at(e); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true; if (!drag.moved) return;
+  drag.over = x > -30 && x < W + 30 && y > -30 && y < H + 20; const p = drag.p; p.x = Math.round(Math.max(50, Math.min(W - 50, x + drag.ox))); p.y = Math.round(Math.max(90, Math.min(room.floor - 14, y + drag.oy)));
+}
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return; const q = drag, p = q.p; drag = null;
+  if (q.fresh) { if (!q.moved) add(p.k); else if (q.over && e.type === 'pointerup') { if (fits(p, parts)) { remember(); parts.push(p); sel = p; trail = []; marks = []; say(p.k === 'balloon' ? 'The duck grabs it on the way past.' : 'Tap it to turn it.'); } else say('No room for it there.'); } }
+  else if (!q.moved) { if (KINDS[p.k].angles.length > 1) turn(p); }
+  else if (!q.over) { past.push(q.before); parts = parts.filter((o) => o !== p); sel = null; }
+  else if (!fits(p, parts) || e.type !== 'pointerup') { p.x = q.x; p.y = q.y; say('No room for it there.'); } else past.push(q.before);
+  ui();
+}
+function add(k) { const p = { k, x: 0, y: 0, a: KINDS[k].start }; for (const [x, y] of [[240, 560], [560, 700], [240, 720], [580, 420], [250, 400], [560, 560], [420, 480], [240, 250], [560, 250], [420, 300]]) { p.x = x; p.y = y; if (fits(p, parts)) { remember(); parts.push(p); sel = p; say('Drag it where you want it. Tap to turn.'); return ui(); } } }
+const wake = () => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {} };
+addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
+cv.addEventListener('pointerdown', (e) => { if (mode !== 'build' || drag) return; const [x, y] = at(e), p = hit(x, y); sel = p; if (p) { drag = { p, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: p.x - x, oy: p.y - y, x: p.x, y: p.y, over: true, before: JSON.stringify(plain(parts)) }; cv.setPointerCapture(e.pointerId); } ui(); });
+$('tray').innerHTML = Object.entries(KINDS).map(([k, v]) => `<button id="t-${k}" data-k="${k}"><img alt=""><span>${v.name}</span><b></b></button>`).join('');
+for (const b of $('tray').children) {
+  b.addEventListener('pointerdown', (e) => { if (mode !== 'build' || drag || !left(b.dataset.k)) return; drag = { p: { k: b.dataset.k, x: 0, y: 0, a: KINDS[b.dataset.k].start }, fresh: true, id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: 0, oy: e.pointerType === 'touch' ? -70 : 0 }; sel = null; });
+  b.addEventListener('click', (e) => { if (!e.detail && left(b.dataset.k)) add(b.dataset.k); });
+}
+addEventListener('pointermove', moveDrag); addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+cv.addEventListener('keydown', (e) => {
+  if (mode !== 'build') return; const m = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+  if (m && !sel) sel = parts[0] || null; if (!sel) return;
+  if (m) { e.preventDefault(); const q = { ...sel, x: sel.x + m[0], y: sel.y + m[1] }; if (fits(q, parts.filter((o) => o !== sel))) { remember(); sel.x = q.x; sel.y = q.y; } } else if (e.key === 'r' || e.key === 'R') turn(sel); else if (e.key === 'Delete' || e.key === 'Backspace') $('remove').click(); ui();
+});
+$('turn').onclick = () => sel && turn(sel); $('remove').onclick = () => { if (!sel) return; remember(); parts = parts.filter((p) => p !== sel); sel = null; ui(); };
+$('undo').onclick = () => { if (!past.length) return; parts = JSON.parse(past.pop()); sel = null; ui(); }; $('clear').onclick = () => { remember(); parts = []; ghost = null; sel = null; trail = []; marks = []; say('Empty room. Undo brings it back.'); ui(); };
+// Shuffle: try a few random rooms quietly and keep the one where the most different things happen.
+$('shuffle').onclick = () => {
+  if (fails > 3) return hint();
+  let top = null, most = -1; const bag = Object.entries(KINDS).flatMap(([k, v]) => Array(v.n).fill(k));
+  for (let i = 0; i < 24; i++) {
+    const b = [...bag], ps = []; for (let j = 0; j < 6; j++) { const k = b.splice(Math.random() * b.length | 0, 1)[0], a = KINDS[k].angles; for (let g = 0; g < 30; g++) { const p = { k, x: Math.round(60 + Math.random() * 680), y: Math.round(280 + Math.random() * 600), a: a[Math.random() * a.length | 0] }; if (fits(p, ps)) { ps.push(p); break; } } }
+    const s = OneDuck.run(ps), n = new Set(s.events.map((e) => e.type)).size - (s.status === 'won' ? 3 : 0); if (n > most) { most = n; top = ps; }
+  }
+  remember(); parts = top; ghost = null; sel = null; trail = []; marks = []; say('No promises.'); ui();
+};
+$('pass').onclick = pass; $('link').onclick = () => $('link').select();
+$('watch').onclick = () => { $('intro').hidden = true; wipe(() => play(Math.max(0, chain.rooms.length - 3))); }; $('skip').onclick = () => { $('intro').hidden = true; myTurn(); };
+$('go').onclick = () => (show ? wipe(myTurn) : mode === 'build' ? start() : back(mode === 'run' ? 'Stopped. The dots show where it went.' : ''));
+$('again').onclick = start; $('tinker').onclick = () => back(parts.length > 2 ? 'Take one out and see if it still gets there.' : 'Find a stranger way across.');
+$('mute').onclick = () => { quiet = !quiet; store.set('quiet', quiet); label(); }; const label = () => { $('mute').textContent = quiet ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', quiet); };
+$('builder').value = store.get('name') || ''; $('builder').oninput = () => { store.set('name', $('builder').value); unsent(); };
+
+function size() {
+  const r = $('stage').getBoundingClientRect(), w = Math.max(60, Math.min(r.width, r.height * W / H)), dpr = Math.min(3, devicePixelRatio || 1);
+  cv.style.width = w + 'px'; cv.style.height = w * H / W + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * H / W); scale = cv.width / W; paintRoom(scale); draw();
+}
+function icons() { for (const b of $('tray').children) { const k = b.dataset.k, c = document.createElement('canvas'); c.width = 240; c.height = 152; const x = c.getContext('2d'); const s = k === 'seesaw' ? 1.02 : k === 'plank' ? 1.4 : 1.55; x.translate(k === 'boot' ? 112 : 120, k === 'seesaw' ? 58 : k === 'balloon' ? 56 : 76); x.scale(s, s); part(x, { k, x: 0, y: 0, a: k === 'plank' ? -15 : KINDS[k].start }, { t: 0, icon: true }); b.querySelector('img').src = c.toDataURL(); } }
+const sane = (a) => Array.isArray(a) && a.every((p) => KINDS[p?.k] && Number.isFinite(p.x) && Number.isFinite(p.y) && KINDS[p.k].angles.includes(p.a)) && Object.keys(KINDS).every((k) => a.filter((p) => p.k === k).length <= KINDS[k].n);
+function boot(s) {
+  const inc = Relay.decode(location.hash), good = inc && !inc.error;
+  const mine = s?.parts && !s.id && s.parts, saved = mine || store.get('room'), had = sane(saved); const intro = !good && !mine && !store.get('silly'); store.set('silly', 1); parts = had && !intro ? plain(saved) : plain(START); if (intro && had) past.push(JSON.stringify(plain(saved))); if (s?.name) $('builder').value = s.name;
+  icons(); label(); size(); back(had && !intro ? '' : 'Get the duck out the far door.'); if (inc) arrive(inc); if (good && s?.id === inc.id && sane(s.parts)) { parts = plain(s.parts); ui(); } addEventListener('hashchange', () => { const c = Relay.decode(location.hash); if (c) arrive(c); }); const ro = new ResizeObserver(size); ro.observe($('stage')); document.fonts?.ready.then(size); requestAnimationFrame(tick);
+}
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({ id: chain?.id, parts: plain(parts || START), name: $('builder').value })); if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
