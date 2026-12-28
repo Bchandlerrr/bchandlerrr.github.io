@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["A84XZ799DC.com.braxtonchandler.oneduck"],
+        "components": [
+          { "/": "/oneduck/", "#": "duck-*", "comment": "A duck passed on by a friend" }
+        ]
+      }
+    ]
+  }
+}
