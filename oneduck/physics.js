@@ -1,14 +1,14 @@
 // One Duck: the room and the duck's physics. No drawing, no DOM, no randomness,
 // so the same room always gives the same walk (needed to replay a stranger's room).
 (function (root) {
-  const W = 800, H = 960, R = 34, DT = 1 / 120, G = 1400, WALK = 125, SPRING = 15;
-  const room = {
-    floor: 900,
-    entry: { x: 0, w: 130, y: 430 },
-    exit: { x: 670, w: 130, y: 330 },
-    door: 155,
-    cabinet: { x: 345, y: 650, w: 130, h: 250 },
-  };
+  const W = 800, H = 960, R = 34, DT = 1 / 120, WALK = 125, SPRING = 15, FLOOR = 900, DOOR = 155;
+  const ROOMS = root.OneDuckRooms;
+  // The shelves inside the two doors. Both are 130 wide and 22 thick in every room.
+  const shelves = (plan) => [{ x: 0, y: plan.entry, w: 130, h: 22 }, { x: 670, y: plan.exit, w: 130, h: 22 }];
+  // How many of a toy this room's box holds.
+  const supply = (k, plan) => (plan.without.includes(k) ? 0 : KINDS[k].n);
+  // Nothing goes under water; elsewhere parts may sit on the floor.
+  const lowest = (plan) => (plan.water ? plan.water - 30 : FLOOR - 14);
   const rad = (d) => (d * Math.PI) / 180;
   // Browsers may round Math.sin, Math.cos and Math.hypot differently in the last digit, and one digit
   // is enough to send a bouncing duck somewhere else. These use only + - * / and sqrt, which every
@@ -51,13 +51,14 @@
   }
 
   // worn: what the duck picked up in earlier rooms. Looks only, it never changes the walk.
-  function create(parts, worn = {}) {
+  function create(parts, worn = {}, plan = ROOMS[0]) {
+    const [entry, exit] = shelves(plan);
     const S = {
       t: 0, spring: SPRING, status: 'run', events: [], bonks: 0, steps: 0,
-      duck: { x: 30, y: room.entry.y - R, vx: WALK, vy: 0, dir: 1, ground: true, nx: 0, ny: -1, squash: 0, air: 0, balloon: 0, held: 0, gas: 0, toast: !!worn.toast, bowl: false, paw: !!worn.paw, print: !!worn.print },
+      duck: { x: 30, y: entry.y - R, vx: WALK, vy: 0, dir: 1, ground: true, wet: false, belt: 0, nx: 0, ny: -1, squash: 0, air: 0, balloon: 0, held: 0, gas: 0, toast: !!worn.toast, bowl: false, paw: !!worn.paw, print: !!worn.print },
       parts: parts.map((p) => ({ ...p, ang: rad(p.a), w: 0, cool: 0, used: false, kick: 0 })),
     };
-    let lastBonk = -1, stride = 0, holder = null;
+    let lastBonk = -1, stride = 0, holder = null, gust = 0;
     const say = (type, v) => S.events.push({ type, v, t: S.t });
 
     function bonk(speed) {
@@ -103,7 +104,7 @@
       const was = d.ground;
       if (was) {
         const tx = -d.ny, ty = d.nx, vt = d.vx * tx + d.vy * ty;
-        const dv = clamp(d.dir * WALK - vt, -1000 * DT, 1000 * DT);
+        const dv = clamp(d.dir * WALK + d.belt - vt, -plan.grip * DT, plan.grip * DT);
         d.vx += dv * tx; d.vy += dv * ty;
         stride += Math.abs(vt) * DT;
         if (stride > 26) { stride = 0; S.steps++; say('step'); }
@@ -114,7 +115,7 @@
         d.balloon -= DT;
         d.vy += (-200 - d.vy) * 4 * DT; d.vx += (d.dir * 110 - d.vx) * 2 * DT;
         if (d.balloon <= 0 || d.y < 130) { d.balloon = 0; say('pop'); }
-      } else d.vy += G * (d.bowl ? 0.5 : 1) * DT; // the fishbowl works like a space helmet
+      } else d.vy += plan.gravity * (d.bowl ? 0.5 : 1) * DT; // the fishbowl works like a space helmet
       if (d.gas > 0) { d.gas -= DT; d.vx += d.dir * 420 * DT; d.vy -= 500 * DT; }
 
       for (const p of S.parts) if (p.k === 'fan') {
@@ -126,19 +127,40 @@
           if (p.cool <= 0) { say('whoosh'); p.cool = 0.6; }
         }
       }
+      gust -= DT;
+      for (const z of plan.winds) if (d.x > z.x && d.x < z.x + z.w && d.y > z.y && d.y < z.y + z.h) {
+        if (z.vx) d.vx += (z.vx - d.vx) * 3.4 * DT;
+        if (z.vy) d.vy += (z.vy - d.vy) * 3.4 * DT;
+        if (gust <= 0) { say('whoosh'); gust = 0.6; }
+      }
+      if (plan.water) { // it floats half under and paddles
+        const sub = clamp((d.y + R - plan.water) / (2 * R), 0, 1);
+        if (sub > 0) {
+          if (!d.wet) say('splash', d.vy);
+          d.vy -= sub * 2800 * DT; d.vy -= d.vy * 3 * sub * DT; d.vx += (d.dir * 95 - d.vx) * 2 * sub * DT;
+        }
+        d.wet = sub > 0;
+      }
       d.vx = clamp(d.vx, -900, 900); d.vy = clamp(d.vy, -1250, 1250);
-      d.x += d.vx * DT; d.y += d.vy * DT; d.ground = false;
+      d.x += d.vx * DT; d.y += d.vy * DT; d.ground = false; d.belt = 0;
 
       // the room itself
-      for (const L of [room.entry, room.exit]) {
+      for (const L of [entry, exit]) {
         const h = boxHit(d.x, d.y, L.x + L.w / 2 + (L.x ? 60 : -60), L.y + 11, L.w / 2 + 60, 11, 0); if (h) touch(h, 0.15);
       }
-      const c = room.cabinet, hc = boxHit(d.x, d.y, c.x + c.w / 2, c.y + c.h / 2, c.w / 2, c.h / 2, 0);
-      if (hc) touch(hc, 0.15);
-      if (d.y > room.floor - R) touch({ nx: 0, ny: -1, depth: d.y - room.floor + R }, 0.2);
+      for (const b of plan.blocks) {
+        const h = boxHit(d.x, d.y, b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, 0); if (!h) continue;
+        const vn = d.vx * h.nx + d.vy * h.ny;
+        if (b.bounce && h.ny < -0.6 && vn < -180) { // a mattress
+          d.x += h.nx * h.depth; d.y += h.ny * h.depth;
+          const out = Math.min(900, -vn * b.bounce);
+          d.vx += (out - vn) * h.nx; d.vy += (out - vn) * h.ny; d.squash = 0.7; say('boing', out);
+        } else { touch(h, 0.15); if (h.ny < -0.6) d.belt = b.belt; }
+      }
+      if (d.y > FLOOR - R) touch({ nx: 0, ny: -1, depth: d.y - FLOOR + R }, 0.2);
       if (d.y < R) touch({ nx: 0, ny: 1, depth: R - d.y }, 0.3);
       if (d.x < R && S.t > 1.2) touch({ nx: 1, ny: 0, depth: R - d.x }, 0.4);
-      const e = room.exit, inDoor = d.y + R < e.y + 6 && d.y - R > e.y - room.door - 6;
+      const inDoor = d.y + R < exit.y + 6 && d.y - R > exit.y - DOOR - 6;
       if (d.x > W - R && !inDoor) touch({ nx: -1, ny: 0, depth: d.x - W + R }, 0.4);
 
       for (const p of S.parts) {
@@ -189,19 +211,17 @@
       }
 
       if (d.x > W + R) { S.status = 'won'; say('won'); }
-      else if (S.spring <= 0 && (d.ground || S.spring < -3)) { S.status = 'stopped'; say('stopped'); }
+      else if (S.spring <= 0 && (d.ground || d.wet || S.spring < -3)) { S.status = 'stopped'; say('stopped'); }
     };
     return S;
   }
 
-  function run(parts) { const S = create(parts); while (S.status === 'run') S.step(); return S; }
-  // Can this part go here? Clear of the shelves, the cabinet and the middle of other parts.
-  function fits(p, others) {
-    if (p.x < 50 || p.x > W - 50 || p.y < 90 || p.y > room.floor - 14) return false;
-    const c = room.cabinet, blocks = [
-      [room.entry.x, room.entry.y, room.entry.w, 22], [room.exit.x, room.exit.y, room.exit.w, 22], [c.x, c.y, c.w, c.h]];
-    for (const [x, y, w, h] of blocks) if (p.x > x - 14 && p.x < x + w + 14 && p.y > y - 14 && p.y < y + h + 14) return false;
+  function run(parts, plan) { const S = create(parts, {}, plan); while (S.status === 'run') S.step(); return S; }
+  // Can this part go here? Clear of the shelves, the furniture and the middle of other parts.
+  function fits(p, others, plan = ROOMS[0]) {
+    if (p.x < 50 || p.x > W - 50 || p.y < 90 || p.y > lowest(plan)) return false;
+    for (const b of [...shelves(plan), ...plan.blocks]) if (p.x > b.x - 14 && p.x < b.x + b.w + 14 && p.y > b.y - 14 && p.y < b.y + b.h + 14) return false;
     return others.every((o) => o === p || len(o.x - p.x, o.y - p.y) > 50);
   }
-  root.OneDuck = { fits, sin, cos, W, H, R, DT, SPRING, WALK, room, KINDS, FAN, create, run, rad };
+  root.OneDuck = { ROOMS, FLOOR, DOOR, supply, lowest, fits, sin, cos, W, H, R, DT, SPRING, WALK, KINDS, FAN, create, run, rad };
 })(typeof window === 'undefined' ? globalThis : window);

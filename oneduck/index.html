@@ -76,17 +76,20 @@ canvas#c{display:block;touch-action:none;border-radius:6px}
   <button id="go">Let the duck in</button>
  </div>
 </div>
-<script src="physics.js?v=ac6e35ad"></script>
-<script src="relay.js?v=a676a052"></script>
+<script src="rooms.js?v=143114f2"></script>
+<script src="goals.js?v=6f9d7e95"></script>
+<script src="scenes.js?v=f8c89e6e"></script>
+<script src="physics.js?v=567f5014"></script>
+<script src="relay.js?v=85d27131"></script>
 <script>
 {
-const { W, H, R, DT, SPRING, room, KINDS, FAN, create, fits, rad } = OneDuck;
+const { W, H, R, DT, SPRING, FLOOR, DOOR, ROOMS, KINDS, FAN, create, fits: fitsIn, supply, lowest, rad } = OneDuck;
 const $ = (i) => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
 const TAU = Math.PI * 2, NEXT = W + 40, INK = '#1b1a2e', RED = '#e23b2e', DRED = '#a8241c', CREAM = '#fff4dc', DCREAM = '#e3cfa3';
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('oneduck.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem('oneduck.' + k, JSON.stringify(v)); } catch {} } };
 const START = [{ k: 'cushion', x: 217, y: 886, a: 0 }, { k: 'cat', x: 485, y: 475, a: 0 }, { k: 'boot', x: 96, y: 724, a: -45 }, { k: 'bowl', x: 189, y: 756, a: 0 }];
 
-let parts, sel = null, sim = null, mode = 'build', acc = 0, last = 0, trail = [], marks = [], cam = 0, outro = 0, past = [], drag = null, scale = 1, best = store.get('best'), quiet = !!store.get('quiet'), clock = 0;
+let parts, sel = null, sim = null, mode = 'build', acc = 0, last = 0, trail = [], marks = [], cam = 0, outro = 0, past = [], drag = null, scale = 1, quiet = !!store.get('quiet'), clock = 0;
 const vis = { rot: 0, face: 1, wide: 0, squint: 0, spin: 0, key: 0, shake: 0, stare: 0, dizzy: 0, soot: 0, hold: 0, fall: 0, tilt: 0, tiltTo: 0, shame: 0 };
 let cap = null, said = {}, muffled = false, hits = [];
 let bits = [];
@@ -95,6 +98,9 @@ let chain = null, show = null, iris = null;
 const PAGE = 'https://bchandlerrr.github.io/oneduck/';
 const THEMES = [['#3f78e6', '#2a55c4'], ['#9458c9', '#6733a0'], ['#1f9c94', '#12716e']];
 const roomNo = () => (show ? chain.total - chain.rooms.length + show.i + 1 : chain ? chain.total + 1 : 1);
+// Each room in the house follows the last one, so whoever gets the duck builds somewhere new.
+const place = () => (show ? chain.rooms[show.i].room : chain ? (chain.rooms.at(-1).room + 1) % ROOMS.length : 0), plan = () => ROOMS[place()];
+const fits = (p, others) => fitsIn(p, others, plan());
 const wornNow = () => (chain ? chain.worn[show ? show.i : chain.rooms.length] : {});
 const called = (n) => n || 'Somebody';
 const listed = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0]);
@@ -128,6 +134,7 @@ const SOUND = {
   toast: () => { tone('sine', 1760, 1750, 0.6, 0.18); quack(0.06, 1.45); }, tick: () => { for (let i = 0; i < 5; i++) tone('square', 1500, 1400, 0.02, 0.05, i * 0.11); },
   whoosh: () => hiss(0.55, 0.12, 700), grab: () => tone('sine', 300, 620, 0.25, 0.18), pop: () => { hiss(0.09, 0.6, 1600); quack(0.08, 0.9); },
   clack: () => { tone('square', 260, 120, 0.05, 0.12); }, won: () => { quack(0, 1); quack(0.2, 1.25); },
+  splash: (v) => { hiss(0.35, Math.min(0.5, 0.15 + v / 1600), 900); tone('sine', 420, 140, 0.22, 0.25); quack(0.15, 1.2); },
   boot: () => { hiss(0.12, 0.3, 500); tone('sine', 220, 60, 0.16, 0.6); quack(0.09, 1.6); },
   cat: () => { tone('sawtooth', 420, 880, 0.16, 0.3, 0, 1300); tone('sawtooth', 880, 380, 0.34, 0.3, 0.15, 1200); quack(0.3, 1.5); },
   bowl: () => { tone('sine', 1300, 1250, 0.5, 0.2); tone('sine', 1950, 1900, 0.35, 0.1); quack(0.35, 1); },
@@ -146,6 +153,7 @@ const LINES = {
   whoosh: ['wind', 'its hair is ruined. it has no hair'], grab: ['smug quack', 'it can fly now, apparently'], pop: ['it can not fly now', 'quack, briefly'],
   bowl: ['one small step for duck', 'muffled quack'], cat: ['the cat was asleep', 'the cat was asleep again', 'the cat has had enough', 'the cat has notes'],
   boot: ['boot', 'a second boot'], toot: ['that was the cushion', 'that was not the cushion', 'nobody say anything'],
+  splash: ['sploosh', 'it is a duck. it is fine'],
   clack: [], stopped: ['tell them I was a good duck', 'quack, fading', 'it just needs a minute'], won: ['never in doubt', 'quack of triumph'], alone: ['...hello?', 'quack?'],
 };
 const READ = .8; let queued = null, quietFor = 0, beats = {};
@@ -165,6 +173,35 @@ let bg;
 function paintRoom(k) {
   bg = document.createElement('canvas'); bg.width = Math.ceil((NEXT + W) * k); bg.height = Math.ceil(H * k);
   const c = bg.getContext('2d'); c.scale(k, k);
+  const { entry, exit } = plan(), scene = OneDuckScenes[place()];
+  if (scene) strokes(c, scene.strokes); else playroom(c);
+  shelf(c, 0, entry, 130, 1); shelf(c, 670, exit, 130, -1);
+  // doorways, seen edge on
+  for (const [L, x, s] of [[entry, 0, 1], [exit, W, -1]]) {
+    const y = L - DOOR; c.fillStyle = s > 0 ? '#122a70' : '#0f1c4d'; c.fillRect(s > 0 ? 0 : W - 12, y, 12, DOOR);
+    c.fillStyle = CREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 16, 24, 16); c.fillStyle = DCREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 3, 24, 3);
+  }
+  c.save(); c.translate(0, exit - 330); box(c, 700, 118, 84, 36, 5, RED); c.fillStyle = CREAM; c.font = '700 19px Figtree,sans-serif'; c.textAlign = 'center'; c.fillText('Out', 730, 142); line(c, CREAM, 4, () => { c.moveTo(756, 136); c.lineTo(773, 136); c.moveTo(767, 130); c.lineTo(773, 136); c.lineTo(767, 142); }); c.restore();
+  // the wall between, and the unbuilt room next door
+  const dt = exit - DOOR; c.fillStyle = '#0d1f55'; c.fillRect(W, 0, 40, H); c.fillStyle = '#1a3377'; c.fillRect(W, dt, 40, DOOR); c.fillStyle = '#c26d39'; c.fillRect(W, exit, 40, 22);
+  c.save(); c.translate(NEXT, 0); c.fillStyle = '#152356'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a2b66'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, H);
+  shape(c, 'rgba(255,214,120,.2)', () => { c.moveTo(0, dt); c.lineTo(330, dt - 60); c.lineTo(330, exit + 120); c.lineTo(0, exit); });
+  shelf(c, 0, exit, 290, 1); c.fillStyle = '#0d1740'; c.fillRect(0, 900, W, 60);
+  line(c, '#8f9bd0', 2, () => { c.moveTo(190, 0); c.lineTo(126, 62); c.moveTo(190, 0); c.lineTo(254, 62); }); box(c, 90, 60, 200, 74, 6, CREAM); c.fillStyle = INK; c.font = '700 20px Figtree,sans-serif'; c.textAlign = 'center'; c.fillText('Nobody has built', 190, 92); c.fillText('this room yet', 190, 117);
+  c.restore();
+}
+// The rooms after the first are lists of strokes, shared with the app. See scenes.js.
+function strokes(c, list) {
+  for (const [what, ...v] of list) {
+    if (what === 'box') box(c, ...v);
+    else if (what === 'oval') shape(c, v[4], () => c.ellipse(v[0], v[1], v[2], v[3], 0, 0, TAU));
+    else if (what === 'line') line(c, v[0], v[1], () => { for (let i = 2; i < v.length; i += 2) c.lineTo(v[i], v[i + 1]); });
+    else if (what === 'blob') shape(c, v[0], () => { for (let i = 1; i < v.length;) { const k = v[i++]; if (k === 'M') c.moveTo(v[i++], v[i++]); else if (k === 'L') c.lineTo(v[i++], v[i++]); else c.quadraticCurveTo(v[i++], v[i++], v[i++], v[i++]); } });
+    else if (what === 'fade') { const gr = c.createLinearGradient(0, v[1], 0, v[1] + v[3]); gr.addColorStop(0, v[4]); gr.addColorStop(1, v[5]); c.fillStyle = gr; c.fillRect(v[0], v[1], v[2], v[3]); }
+    else { c.fillStyle = v[4]; c.font = `700 ${v[3]}px Figtree,sans-serif`; c.textAlign = 'center'; c.fillText(v[0], v[1], v[2]); }
+  }
+}
+function playroom(c) {
   // wallpaper, lit from the window
   let gr = c.createLinearGradient(0, 0, W, H); const th = THEMES[(roomNo() - 1) % THEMES.length]; gr.addColorStop(0, th[0]); gr.addColorStop(1, th[1]); c.fillStyle = gr; c.fillRect(0, 0, W, H);
   c.fillStyle = 'rgba(255,255,255,.05)'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, 860);
@@ -182,24 +219,10 @@ function paintRoom(k) {
   c.fillStyle = CREAM; c.fillRect(0, 846, W, 54); c.fillStyle = DCREAM; c.fillRect(0, 846, W, 5); c.fillRect(0, 892, W, 8);
   c.fillStyle = '#d9824a'; c.fillRect(0, 900, W, 60); c.fillStyle = '#c26d39'; c.fillRect(0, 928, W, 3); for (const [x, y] of [[120, 900], [430, 900], [690, 900], [260, 930], [560, 930]]) c.fillRect(x, y, 3, 30);
   // toy cabinet
-  const b = room.cabinet; box(c, b.x + 10, b.y + 12, b.w, b.h - 12, 4, 'rgba(12,28,90,.3)'); box(c, b.x, b.y, b.w, b.h, 5, '#f28aa2'); c.fillStyle = '#d4647f'; c.fillRect(b.x + b.w - 16, b.y + 4, 16, b.h - 4);
+  const b = ROOMS[0].blocks[0]; box(c, b.x + 10, b.y + 12, b.w, b.h - 12, 4, 'rgba(12,28,90,.3)'); box(c, b.x, b.y, b.w, b.h, 5, '#f28aa2'); c.fillStyle = '#d4647f'; c.fillRect(b.x + b.w - 16, b.y + 4, 16, b.h - 4);
   box(c, b.x + 12, b.y + 22, b.w - 38, 92, 3, '#8c3350'); box(c, b.x + 12, b.y + 126, b.w - 38, 108, 3, '#ffb0c0'); disc(c, b.x + 90, b.y + 180, 6, '#8c3350');
   box(c, b.x + 22, b.y + 78, 32, 36, 2, '#ffcf24'); box(c, b.x + 54, b.y + 84, 30, 30, 2, '#5b9bff'); disc(c, b.x + 44, b.y + 62, 16, RED); disc(c, b.x + 39, b.y + 57, 5, '#ff8c78');
   box(c, b.x - 5, b.y - 1, b.w + 10, 16, 5, '#ffa9ba');
-  shelf(c, 0, room.entry.y, room.entry.w, 1); shelf(c, room.exit.x, room.exit.y, room.exit.w, -1);
-  // doorways, seen edge on
-  for (const [L, x, s] of [[room.entry, 0, 1], [room.exit, W, -1]]) {
-    const y = L.y - room.door; c.fillStyle = s > 0 ? '#122a70' : '#0f1c4d'; c.fillRect(s > 0 ? 0 : W - 12, y, 12, room.door);
-    c.fillStyle = CREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 16, 24, 16); c.fillStyle = DCREAM; c.fillRect(s > 0 ? 0 : W - 24, y - 3, 24, 3);
-  }
-  c.fillStyle = RED; box(c, 700, 118, 84, 36, 5, RED); c.fillStyle = CREAM; c.font = '700 19px Figtree,sans-serif'; c.textAlign = 'center'; c.fillText('Out', 730, 142); line(c, CREAM, 4, () => { c.moveTo(756, 136); c.lineTo(773, 136); c.moveTo(767, 130); c.lineTo(773, 136); c.lineTo(767, 142); });
-  // the wall between, and the unbuilt room next door
-  const dt = room.exit.y - room.door; c.fillStyle = '#0d1f55'; c.fillRect(W, 0, 40, H); c.fillStyle = '#1a3377'; c.fillRect(W, dt, 40, room.door); c.fillStyle = '#c26d39'; c.fillRect(W, room.exit.y, 40, 22);
-  c.save(); c.translate(NEXT, 0); c.fillStyle = '#152356'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a2b66'; for (let x = 0; x < W; x += 80) c.fillRect(x, 0, 40, H);
-  shape(c, 'rgba(255,214,120,.2)', () => { c.moveTo(0, dt); c.lineTo(330, dt - 60); c.lineTo(330, room.exit.y + 120); c.lineTo(0, room.exit.y); });
-  shelf(c, 0, room.exit.y, 290, 1); c.fillStyle = '#0d1740'; c.fillRect(0, 900, W, 60);
-  line(c, '#8f9bd0', 2, () => { c.moveTo(190, 0); c.lineTo(126, 62); c.moveTo(190, 0); c.lineTo(254, 62); }); box(c, 90, 60, 200, 74, 6, CREAM); c.fillStyle = INK; c.font = '700 20px Figtree,sans-serif'; c.fillText('Nobody has built', 190, 92); c.fillText('this room yet', 190, 117);
-  c.restore();
 }
 function shelf(c, x, y, w, s) {
   c.fillStyle = 'rgba(12,28,90,.28)'; c.fillRect(x, y + 22, w, 12); box(c, x - 8, y, w + 8 + (s < 0 ? 8 : 0), 22, 4, '#d9824a'); c.fillStyle = '#eda066'; c.fillRect(x, y + 1, w - 4, 5);
@@ -207,7 +230,8 @@ function shelf(c, x, y, w, s) {
 }
 function portrait(c, dx, dy) {
   // the ancestor on the wall watches everything and gets knocked crooked
-  c.save(); c.translate(611, 452); c.rotate(vis.tilt); line(c, '#1f449f', 3, () => { c.moveTo(0, 0); c.lineTo(-34, 14); c.moveTo(0, 0); c.lineTo(34, 14); }); c.translate(-611, -452);
+  const [nx, ny] = OneDuckScenes[place()]?.nail || [611, 452];
+  c.save(); c.translate(nx - 611, ny - 452); dx -= nx - 611; dy -= ny - 452; c.translate(611, 452); c.rotate(vis.tilt); line(c, '#1f449f', 3, () => { c.moveTo(0, 0); c.lineTo(-34, 14); c.moveTo(0, 0); c.lineTo(34, 14); }); c.translate(-611, -452);
   box(c, 556, 474, 122, 146, 5, 'rgba(12,28,90,.35)'); box(c, 550, 466, 122, 146, 5, '#c98a2b'); box(c, 562, 478, 98, 122, 3, '#7c2c4a');
   c.translate(607, 556); c.scale(.92, .92); const a = Math.atan2(dy - 530, dx - 625); duck(c, { key: .7, look: [Math.cos(a) * 2.6, Math.sin(a) * 2.6], frown: true }); c.restore();
 }
@@ -300,14 +324,15 @@ function draw() {
   g.translate(-cam + Math.sin(clock * 90) * sh, Math.cos(clock * 77) * sh);
   g.drawImage(bg, 0, 0, NEXT + W, H);
   const name = show ? called(chain.rooms[show.i].name) : Relay.cleanName($('builder').value);
-  if (show || (mode === 'won' && name)) { g.font = '700 21px Figtree,sans-serif'; const w = g.measureText('Room by ' + name).width + 32; box(g, 788 - w, 66, w, 40, 6, '#c98a2b'); box(g, 792 - w, 70, w - 8, 32, 4, CREAM); g.fillStyle = INK; g.textAlign = 'center'; g.fillText('Room by ' + name, 788 - w / 2, 93); }
+  if (show || (mode === 'won' && name)) { g.font = '700 21px Figtree,sans-serif'; const w = g.measureText('Room by ' + name).width + 32; const high = plan().exit < 320, x = high ? 686 : 788, y = plan().exit - (high ? 214 : 264); box(g, x - w, y, w, 40, 6, '#c98a2b'); box(g, x + 4 - w, y + 4, w - 8, 32, 4, CREAM); g.fillStyle = INK; g.textAlign = 'center'; g.fillText('Room by ' + name, x - w / 2, y + 27); }
   if (mode === 'build' && trail.length) { trail.forEach(([x, y], i) => disc(g, x, y, 4, `rgba(255,226,122,${.25 + .6 * i / trail.length})`)); for (const [x, y] of marks) line(g, CREAM, 4, () => { g.moveTo(x - 7, y - 7); g.lineTo(x + 7, y + 7); g.moveTo(x + 7, y - 7); g.lineTo(x - 7, y + 7); }); }
-  portrait(g, sim ? (mode === 'won' ? outro : sim.duck.x) : 30, sim ? sim.duck.y : 400);
+  portrait(g, sim ? (mode === 'won' ? outro : sim.duck.x) : 30, sim ? sim.duck.y : plan().entry - 30);
   if (ghost && mode === 'build' && !show && !parts.some((p) => p.k === ghost.k)) { g.save(); g.setLineDash([12, 10]); g.lineWidth = 4; g.strokeStyle = '#ffe27a'; g.beginPath(); g.arc(ghost.x, ghost.y, 52, 0, TAU); g.stroke(); g.globalAlpha = .35; part(g, ghost, { t: 0, icon: true }); g.restore(); }
+  moving(g);
   const list = sim ? sim.parts : parts;
   list.forEach((p, i) => part(g, p, { t: sim || (p.k === 'fan' && sel === p) ? clock : i, blow: !!sim && mode === 'run', reach: p.k === 'fan' && !sim && (sel === p), sel: !sim && sel === p, bad: drag && drag.p === p && !fits(p, parts), held: sim && sim.duck.held > 0 }));
   if (drag && drag.fresh && !parts.includes(drag.p) && drag.over) part(g, drag.p, { sel: true, bad: !fits(drag.p, parts), t: 0, reach: drag.p.k === 'fan' });
-  const d = sim ? sim.duck : { x: 30, y: room.entry.y - R, squash: 0, ground: true, ...wornNow() };
+  const d = sim ? sim.duck : { x: 30, y: plan().entry - R, squash: 0, ground: true, ...wornNow() };
   g.save();
   const dx = mode === 'won' ? outro : d.x; g.translate(dx, d.y);
   if (d.ground && mode !== 'build') { g.fillStyle = 'rgba(12,28,90,.3)'; g.beginPath(); g.ellipse(6, R - 1, 32, 5, 0, 0, TAU); g.fill(); }
@@ -320,8 +345,20 @@ function draw() {
   if (vis.dizzy > 0) for (let i = 0; i < 4; i++) { const a = clock * 5 + i * TAU / 4; star(g, dx + vis.face * 17 + Math.cos(a) * 34, d.y - 58 + Math.sin(a) * 9, 8); }
   if (vis.soot > .4) for (let i = 0; i < 3; i++) { const z = (clock * .9 + i / 3) % 1; disc(g, dx - 4 + Math.sin(z * 6 + i) * 8, d.y - 46 - z * 60, 5 + z * 10, `rgba(230,230,245,${.5 * (1 - z)})`); }
   for (const b of bits) { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.min(1, b.life * 2); if (b.star) star(g, 0, 0, 10); else if (b.gas) disc(g, 0, 0, 22 - b.life * 14, 'rgba(196,214,96,.55)'); else box(g, -5, -5, 10, 10, 2, b.c); g.restore(); }
+  if (plan().water) water(g);
   if (iris) { g.setTransform(scale, 0, 0, scale, 0, 0); g.fillStyle = '#0d1230'; g.beginPath(); g.rect(-5, -5, W + 10, H + 10); g.arc(Math.max(0, Math.min(W, dx - cam)), d.y, iris.k * iris.k * 1250, 0, TAU, true); g.fill(); }
   captions();
+}
+// The parts of a room that never sit still: a belt, a draught, water.
+function moving(c) {
+  const t = mode === 'run' ? clock : 0;
+  for (const b of plan().blocks) if (b.belt) for (let x = 0; x < b.w - 40; x += 40) { const q = b.x + 14 + (((x + b.belt * t) % (b.w - 40)) + b.w - 40) % (b.w - 40); line(c, '#c3cbe0', 5, () => { c.moveTo(q + 9, b.y + 11); c.lineTo(q, b.y + 18); c.lineTo(q + 9, b.y + 25); }); }
+  for (const z of plan().winds) for (let i = 0; i < 9; i++) { const q = (clock * .55 + i / 9) % 1, x = z.x + 14 + (i * 47) % (z.w - 28), y = z.y + z.h - 50 - q * (z.h - 60); line(c, `rgba(255,255,255,${.75 * Math.sin(q * Math.PI)})`, 4, () => { c.moveTo(x, y); c.quadraticCurveTo(x + 9, y - 14, x, y - 28); c.quadraticCurveTo(x - 9, y - 42, x, y - 56); }); }
+}
+function water(c) {
+  const y = plan().water; shape(c, 'rgba(70,170,225,.5)', () => { c.moveTo(0, H); for (let x = 0; x <= W; x += 20) c.lineTo(x, y + Math.sin(x * .02 + clock * 2) * 5); c.lineTo(W, H); });
+  line(c, 'rgba(255,255,255,.75)', 4, () => { for (let x = 0; x <= W; x += 20) c.lineTo(x, y + Math.sin(x * .02 + clock * 2) * 5); });
+  for (let i = 0; i < 9; i++) { const x = (i * 97 + clock * 9) % W; disc(c, x, y + 1 + Math.sin(x * .02 + clock * 2) * 5, 5 + i % 3 * 3, 'rgba(255,255,255,.7)'); }
 }
 function star(c, x, y, s) { shape(c, '#ffe27a', () => { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? s * .42 : s; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } }); }
 function captions() {
@@ -351,8 +388,12 @@ function onEvent(e) {
   if (e.type === 'boing') vis.spin = d.dir * 5.5;
   if (e.type === 'toast') { vis.spin = d.dir * 9; vis.wide = .3; vis.soot = 2.8; burst(d.x, d.y, 9, false); }
   if (e.type === 'pop') { burst(d.x, d.y - 100, 8, false, RED); vis.wide = .3; }
-  if (e.type === 'won') { mode = 'won'; if (!show) { fails = 0; ghost = null; } outro = d.x; d.y = room.exit.y - R; d.ground = true; finish(); }
-  if (e.type === 'stopped') { mode = 'stopped'; fails++; const right = d.x > 670, high = d.y < 620; const near = d.x > 345 - 40 && d.x < 515; setTimeout(() => { if (mode === 'stopped') back(`Wound down ${near && high ? 'on top of the cabinet' : right ? 'under the way out' : d.x < 345 ? 'by the way in' : 'on the far side'}. ${fails > 3 ? 'Stuck? Press Hint.' : 'Follow the dots.'}`); }, 1900); }
+  if (e.type === 'won') { mode = 'won'; if (!show) { fails = 0; ghost = null; } outro = d.x; d.y = plan().exit - R; d.ground = true; finish(); }
+  if (e.type === 'stopped') { mode = 'stopped'; fails++; const spot = resting(d); setTimeout(() => { if (mode === 'stopped') back(`Wound down ${spot}. ${fails > 3 ? 'Stuck? Press Hint.' : 'Follow the dots.'}`); }, 1900); }
+}
+function resting(d) {
+  const on = plan().blocks.find((b) => d.x > b.x - 34 && d.x < b.x + b.w + 34 && d.y < b.y && d.y > b.y - 60);
+  return on ? 'on top of the ' + on.what : d.x > 640 ? 'under the way out' : plan().water ? 'in the water' : d.x < 240 ? 'by the way in' : 'in the middle of the floor';
 }
 function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; clock += dt;
@@ -382,7 +423,7 @@ function tick(now) {
 }
 
 /* ---------- building ---------- */
-const left = (k) => KINDS[k].n - parts.filter((p) => p.k === k).length;
+const left = (k) => supply(k, plan()) - parts.filter((p) => p.k === k).length;
 const say = (t) => { $('msg').textContent = t; };
 const plain = (a) => a.map(({ k, x, y, a }) => ({ k, x, y, a }));
 function remember() { past.push(JSON.stringify(plain(parts))); if (past.length > 60) past.shift(); }
@@ -394,47 +435,40 @@ function ui() {
 }
 function turn(p, s = 1) { remember(); const a = KINDS[p.k].angles; p.a = a[(a.indexOf(p.a) + s + a.length) % a.length]; tone('square', 500, 650, .04, .06); ui(); }
 function start() {
-  sim = create(plain(show ? chain.rooms[show.i].parts : parts), wornNow()); sim.n = 0; mode = 'run'; sel = null; trail = []; marks = []; acc = 0; cam = 0; $('card').hidden = true; Object.assign(vis, { rot: 0, face: 1, spin: 0, walk: 0, stare: 0, dizzy: 0, soot: 0, hold: 0, fall: 0, down: false, shame: 0, tiltTo: 0 }); hits = []; muffled = false; queued = null; quietFor = 0; beats = {}; delete said.whoosh; quack(.1); caption(chain && wornNow().hadBowl ? 'gave' : 'start'); say(show ? `Room ${roomNo()}, built by ${called(chain.rooms[show.i].name)}` : 'Here it comes.'); ui();
+  sim = create(plain(show ? chain.rooms[show.i].parts : parts), wornNow(), plan()); sim.n = 0; mode = 'run'; sel = null; trail = []; marks = []; acc = 0; cam = 0; $('card').hidden = true; Object.assign(vis, { rot: 0, face: 1, spin: 0, walk: 0, stare: 0, dizzy: 0, soot: 0, hold: 0, fall: 0, down: false, shame: 0, tiltTo: 0 }); hits = []; muffled = false; queued = null; quietFor = 0; beats = {}; delete said.whoosh; quack(.1); caption(chain && wornNow().hadBowl ? 'gave' : 'start'); say(show ? `Room ${roomNo()}, built by ${called(chain.rooms[show.i].name)}` : 'Here it comes.'); ui();
 }
 function back(t) { mode = 'build'; sim = null; muffled = false; cap = null; queued = null; Object.assign(vis, { stare: 0, dizzy: 0, soot: 0, fall: 0, shame: 0 }); $('card').hidden = true; vis.rot = 0; vis.face = 1; $('spring').firstChild.style.transform = 'none'; say(t || 'Drag parts in. Tap one to turn it.'); ui(); }
-function finish() { if (!show) say('Through the door!'); ui(); burst(770, room.exit.y - 60, 14, true); }
+function finish() { if (!show) say('Through the door!'); ui(); burst(770, plan().exit - 60, 14, true); }
 function showCard() {
-  const n = parts.length, rec = best && best <= n; const few = n <= 2 ? 'Two is the fewest found so far.' : ''; $('stats').textContent = `${n} part${n === 1 ? '' : 's'}, ${sim.t.toFixed(1)} seconds, ${sim.bonks} bonk${sim.bonks === 1 ? '' : 's'}. ${few ? few : rec ? (best === n ? 'That ties your fewest parts.' : `Your fewest is ${best}.`) : best ? 'That is your fewest parts yet.' : 'Can you do it with fewer?'}`;
+  const n = parts.length, key = place() ? 'best.' + place() : 'best', best = store.get(key), rec = best && best <= n; const few = n <= plan().few ? 'That is as few as it takes.' : ''; $('stats').textContent = `${n} part${n === 1 ? '' : 's'}, ${sim.t.toFixed(1)} seconds, ${sim.bonks} bonk${sim.bonks === 1 ? '' : 's'}. ${few ? few : rec ? (best === n ? 'That ties your fewest parts.' : `Your fewest is ${best}.`) : best ? 'That is your fewest parts yet.' : 'Can you do it with fewer?'}`;
   const d = sim.duck, wore = outfit(d); if (wore.length) $('stats').textContent += ` It left wearing ${listed(wore)}.`;
-  if (!rec) { best = n; store.set('best', n); } $('tinker').textContent = n > 2 ? 'Use fewer parts' : 'Try another way'; unsent(); $('card').hidden = false;
+  if (!rec) store.set(key, n); $('tinker').textContent = n > plan().few ? 'Use fewer parts' : 'Try another way'; unsent(); $('card').hidden = false;
 }
 /* ---------- hints: so one stuck friend doesn't end the trip ---------- */
-// Three-part rooms the solver proved. The last part is left for the player, and a near miss still works.
-const HINTS = [
-  [['balloon', 241, 590, 0], ['toaster', 587, 715, 0], ['bowl', 191, 505, 0]], [['balloon', 412, 410, 0], ['plank', 186, 569, 30], ['cat', 281, 625, 0]],
-  [['trampoline', 552, 528, -15], ['cat', 272, 613, 0], ['bowl', 174, 426, 0]], [['cushion', 496, 305, 0], ['toaster', 186, 257, -15], ['balloon', 186, 414, 0]],
-  [['bowl', 441, 426, 0], ['cat', 174, 543, 0], ['cushion', 583, 654, 0]], [['fan', 204, 457, 0], ['cushion', 428, 518, 0], ['bowl', 251, 258, 0]],
-  [['toaster', 425, 459, 15], ['fan', 728, 416, 315], ['balloon', 183, 481, 0]], [['seesaw', 625, 220, -22], ['balloon', 155, 355, 0], ['cushion', 338, 267, 0]],
-  [['toaster', 550, 637, 0], ['cat', 122, 544, 0], ['bowl', 590, 544, 0]], [['toaster', 222, 682, 0], ['balloon', 451, 580, 0], ['bowl', 208, 534, 0]],
-].map((h) => h.map(([k, x, y, a]) => ({ k, x, y, a })));
+// Three-toy rooms the solver proved (goals.js). The last toy is left for the player, and a near miss still works.
 let fails = 0, hinted = Math.random() * 10 | 0, ghost = null;
 function hint() {
-  const h = HINTS[hinted++ % HINTS.length]; remember(); parts = plain(h.slice(0, 2)); ghost = h[2]; sel = null; trail = []; marks = []; fails = 2;
+  const all = plan().hints, h = all[hinted++ % all.length]; remember(); parts = plain(h.slice(0, 2)); ghost = h[2]; sel = null; trail = []; marks = []; fails = 2;
   say(`Nearly there. Put the ${KINDS[ghost.k].name.toLowerCase()} in the ring.`); ui();
 }
 
 /* ---------- passing the duck on ---------- */
 function unsent() { $('sent').hidden = true; $('pass').textContent = 'Pass the duck on'; }
 async function pass() {
-  const code = Relay.encode({ total: (chain?.total || 0) + 1, rooms: [...(chain?.rooms || []), { name: $('builder').value, parts: plain(parts) }] });
+  const code = Relay.encode({ total: (chain?.total || 0) + 1, rooms: [...(chain?.rooms || []), { name: $('builder').value, room: place(), parts: plain(parts) }] });
   $('link').value = (self !== top ? PAGE : location.protocol === 'file:' ? location.href.split('#')[0] : location.origin + location.pathname) + '#' + code; $('sent').hidden = false;
   let ok = false; try { await navigator.clipboard.writeText($('link').value); ok = true; } catch { $('link').focus(); $('link').select(); }
   $('pass').textContent = ok ? 'Link copied' : 'Pass the duck on'; $('sentmsg').textContent = ok ? 'Now send it to one friend. The duck is at their door.' : 'Copy this link and send it to one friend.';
 }
 function play(i) { cam = 0; show = { i, t: 0 }; paintRoom(scale); start(); }
-function myTurn() { show = null; cam = 0; trail = []; marks = []; paintRoom(scale); back(parts.length ? 'Your room, as you left it.' : 'Your turn. Get it across.'); }
+function myTurn() { show = null; cam = 0; trail = []; marks = []; paintRoom(scale); back(parts.length ? 'Your room, as you left it.' : chain ? `Your turn: the ${plan().name.toLowerCase()}. ${place() ? plan().tip : ''}` : 'Your turn. Get it across.'); }
 // A link was opened: put the duck at this player's door.
 function arrive(c) {
   iris = null; show = null; fails = 0; ghost = null; sel = null; past = []; trail = []; marks = []; cam = 0;
   if (c.error) { if (chain) { chain = null; const own = store.get('room'); parts = plain(sane(own) ? own : START); } $('who').textContent = c.error === 'version' ? 'This link is from an older duck' : 'This link got damaged'; $('trip').textContent = c.error === 'version' ? 'The rooms in it no longer play back. You can still start a new trip.' : 'Part of it is missing. Ask for it again, or start a new trip yourself.'; $('watch').hidden = true; $('skip').textContent = 'Start a new trip'; }
   else {
     chain = c; const kept = store.get('relay'), from = called(c.rooms.at(-1).name), n = Math.min(3, c.rooms.length), wore = outfit(c.worn.at(-1)); parts = kept?.id === c.id && sane(kept.parts) ? plain(kept.parts) : [];
-    $('who').textContent = `${from} sent you the duck`; $('trip').textContent = `It has crossed ${c.total === 1 ? 'one room' : c.total + ' rooms'}${wore.length ? ` and is wearing ${listed(wore)}` : ''}. Watch ${n === c.total ? 'how it got here' : `the last ${n}`}, then build the next room.`; $('watch').hidden = false; $('skip').textContent = 'Go straight to my room';
+    $('who').textContent = `${from} sent you the duck`; $('trip').textContent = `It has crossed ${c.total === 1 ? 'one room' : c.total + ' rooms'}${wore.length ? ` and is wearing ${listed(wore)}` : ''}. Watch ${n === c.total ? 'how it got here' : `the last ${n}`}, then get it through the ${plan().name.toLowerCase()}.`; $('watch').hidden = false; $('skip').textContent = 'Go straight to my room';
   }
   $('intro').hidden = false; if (bg) paintRoom(scale); back(c.error ? 'Get the duck out the far door.' : 'Somebody is at the door.');
 }
@@ -442,7 +476,7 @@ const at = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r
 function hit(x, y) { let b = null, bd = 1e9; for (const p of parts) { const a = rad(p.a), dx = x - p.x, dy = y - p.y, h = KINDS[p.k].half, lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a), d = Math.hypot(Math.max(0, Math.abs(lx) - h), ly); if (d < 46 && d < bd) { bd = d; b = p; } } return b; }
 function moveDrag(e) {
   if (!drag || e.pointerId !== drag.id) return; const [x, y] = at(e); if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true; if (!drag.moved) return;
-  drag.over = x > -30 && x < W + 30 && y > -30 && y < H + 20; const p = drag.p; p.x = Math.round(Math.max(50, Math.min(W - 50, x + drag.ox))); p.y = Math.round(Math.max(90, Math.min(room.floor - 14, y + drag.oy)));
+  drag.over = x > -30 && x < W + 30 && y > -30 && y < H + 20; const p = drag.p; p.x = Math.round(Math.max(50, Math.min(W - 50, x + drag.ox))); p.y = Math.round(Math.max(90, Math.min(lowest(plan()), y + drag.oy)));
 }
 function endDrag(e) {
   if (!drag || e.pointerId !== drag.id) return; const q = drag, p = q.p; drag = null;
@@ -472,17 +506,17 @@ $('undo').onclick = () => { if (!past.length) return; parts = JSON.parse(past.po
 // Shuffle: try a few random rooms quietly and keep the one where the most different things happen.
 $('shuffle').onclick = () => {
   if (fails > 3) return hint();
-  let top = null, most = -1; const bag = Object.entries(KINDS).flatMap(([k, v]) => Array(v.n).fill(k));
+  let top = null, most = -1; const bag = Object.entries(KINDS).flatMap(([k]) => Array(supply(k, plan())).fill(k));
   for (let i = 0; i < 24; i++) {
-    const b = [...bag], ps = []; for (let j = 0; j < 6; j++) { const k = b.splice(Math.random() * b.length | 0, 1)[0], a = KINDS[k].angles; for (let g = 0; g < 30; g++) { const p = { k, x: Math.round(60 + Math.random() * 680), y: Math.round(280 + Math.random() * 600), a: a[Math.random() * a.length | 0] }; if (fits(p, ps)) { ps.push(p); break; } } }
-    const s = OneDuck.run(ps), n = new Set(s.events.map((e) => e.type)).size - (s.status === 'won' ? 3 : 0); if (n > most) { most = n; top = ps; }
+    const b = [...bag], ps = []; for (let j = 0; j < 6; j++) { const k = b.splice(Math.random() * b.length | 0, 1)[0], a = KINDS[k].angles; for (let g = 0; g < 30; g++) { const p = { k, x: Math.round(60 + Math.random() * 680), y: Math.round(200 + Math.random() * (lowest(plan()) - 200)), a: a[Math.random() * a.length | 0] }; if (fits(p, ps)) { ps.push(p); break; } } }
+    const s = OneDuck.run(ps, plan()), n = new Set(s.events.map((e) => e.type)).size - (s.status === 'won' ? 3 : 0); if (n > most) { most = n; top = ps; }
   }
   remember(); parts = top; ghost = null; sel = null; trail = []; marks = []; say('No promises.'); ui();
 };
 $('pass').onclick = pass; $('link').onclick = () => $('link').select();
 $('watch').onclick = () => { $('intro').hidden = true; wipe(() => play(Math.max(0, chain.rooms.length - 3))); }; $('skip').onclick = () => { $('intro').hidden = true; myTurn(); };
 $('go').onclick = () => (show ? wipe(myTurn) : mode === 'build' ? start() : back(mode === 'run' ? 'Stopped. The dots show where it went.' : ''));
-$('again').onclick = start; $('tinker').onclick = () => back(parts.length > 2 ? 'Take one out and see if it still gets there.' : 'Find a stranger way across.');
+$('again').onclick = start; $('tinker').onclick = () => back(parts.length > plan().few ? 'Take one out and see if it still gets there.' : 'Find a stranger way across.');
 $('mute').onclick = () => { quiet = !quiet; store.set('quiet', quiet); label(); }; const label = () => { $('mute').textContent = quiet ? 'Sound off' : 'Sound on'; $('mute').setAttribute('aria-pressed', quiet); };
 $('builder').value = store.get('name') || ''; $('builder').oninput = () => { store.set('name', $('builder').value); unsent(); };
 
